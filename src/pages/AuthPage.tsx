@@ -1,14 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { motion } from 'motion/react';
-import { ArrowLeft, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark.tsx';
 import { ACADEMIC_YEARS } from '../data/seedData.ts';
 import {
   loginWithEmail,
   loginWithGoogle,
   registerWithEmail,
+  sendPasswordResetEmail,
   type AuthActionResult,
 } from '../services/authService.ts';
 import type { AcademicYear } from '../types/index.ts';
+import { APPLE_SPRING, SAAS_EASE } from '../utils/motionTokens.ts';
 
 interface AuthPageProps {
   initialMode: 'login' | 'register';
@@ -16,26 +19,34 @@ interface AuthPageProps {
   onAuthSuccess: (result: AuthActionResult) => Promise<void>;
 }
 
+function getInitialOAuthError(): string | null {
+  if (typeof window === 'undefined') return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const oauthError =
+    searchParams.get('error_description') ||
+    hashParams.get('error_description') ||
+    searchParams.get('error') ||
+    hashParams.get('error');
+  return oauthError ? oauthError.replace(/\+/g, ' ') : null;
+}
+
 export function AuthPage({
   initialMode,
   onBackToLanding,
   onAuthSuccess,
 }: AuthPageProps) {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>(initialMode);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+    getInitialOAuthError(),
+  );
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  // Login fields
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Registration fields
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regUniversity, setRegUniversity] = useState('');
@@ -44,7 +55,9 @@ export function AuthPage({
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
 
-  const handleModeSwitch = (nextMode: 'login' | 'register') => {
+  const [resetEmail, setResetEmail] = useState('');
+
+  const handleModeSwitch = (nextMode: 'login' | 'register' | 'reset') => {
     setMode(nextMode);
     setErrorMessage(null);
     setInfoMessage(null);
@@ -137,6 +150,33 @@ export function AuthPage({
     }
   };
 
+  const handleResetSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setInfoMessage(null);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(resetEmail.trim())) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await sendPasswordResetEmail(resetEmail.trim());
+      setInfoMessage(
+        'If an account exists for this email, a password reset link has been sent.',
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send reset email right now. Please try again.',
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleGoogleSignIn = async () => {
     setErrorMessage(null);
     setInfoMessage(null);
@@ -154,169 +194,159 @@ export function AuthPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#080D18] text-slate-100">
-      <header className="border-b border-[#1E2B45] bg-[#080D18]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#08080B] text-slate-50">
+      <header className="border-b border-white/[0.07] bg-[#08080B]/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={onBackToLanding}
-            className="font-display text-lg font-semibold tracking-tight text-slate-100 hover:text-white whitespace-nowrap"
+            className="flex items-center gap-2.5 font-display text-sm font-semibold tracking-tight text-white hover:text-zinc-200 whitespace-nowrap"
           >
-            Project Idea Recommender
+            <BrandMark />
+            <span>Project Idea Recommender</span>
           </button>
 
           <button
             type="button"
             onClick={onBackToLanding}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition-colors hover:text-white whitespace-nowrap"
+            className="inline-flex items-center gap-2 text-xs font-medium text-zinc-400 transition-colors hover:text-white whitespace-nowrap"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Back to Home</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-12 lg:px-8 lg:py-16">
-        {/* Left Explanatory Context */}
-        <div className="lg:col-span-5">
-          <p className="text-sm font-medium text-blue-400">Student Access · Supabase Auth</p>
-          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl text-balance">
-            Sign in to calibrate project matches for your semester
+      <main className="mx-auto flex max-w-lg flex-col px-4 py-12 sm:px-6 lg:py-16">
+        <div className="text-center">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {mode === 'reset'
+              ? 'Reset your password'
+              : mode === 'register'
+                ? 'Create your student workspace'
+                : 'Welcome back'}
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300">
-            Create your student account with email and password or continue with Google
-            to explore the 50-project Supabase catalog, analyze skill gaps, track
-            roadmaps, and collaborate with peers.
+          <p className="mt-2 text-sm text-zinc-400">
+            {mode === 'reset'
+              ? 'Enter your university email and we will send you a recovery link.'
+              : 'Find projects matched to your skills, interests, and semester timeline.'}
           </p>
-
-          <div className="mt-8 rounded-xl border border-[#1E2B45] bg-[#11192B] p-6">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-400" aria-hidden="true" />
-              <div>
-                <h2 className="font-display text-base font-semibold text-white">
-                  Persistent Supabase Session
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                  Authentication is powered by Supabase Auth. Your session remains active
-                  across page refreshes, and your Dashboard, Recommendations, Profile, and
-                  Team Collaboration views are protected from unauthenticated access.
-                </p>
-              </div>
-            </div>
-
-            <ul className="mt-5 space-y-2 border-t border-[#1E2B45] pt-5 text-xs text-slate-300">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span>Email &amp; password registration and sign-in</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span>Google OAuth single sign-on support</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                <span>Automatic session restore and protected workspace routes</span>
-              </li>
-            </ul>
-          </div>
         </div>
 
-        {/* Right Auth Form Panel */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-8 lg:col-span-7"
+          transition={{ duration: 0.24, ease: SAAS_EASE }}
+          className="saas-card mt-8 p-6 sm:p-8"
         >
-          {/* Segmented Mode Control */}
-          <div
-            role="tablist"
-            aria-label="Authentication mode"
-            className="grid grid-cols-2 gap-1 rounded-lg border border-[#1E2B45] bg-[#0B1221] p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => handleModeSwitch('login')}
-              className={`rounded-md py-2 text-sm font-medium transition-colors whitespace-nowrap ${
-                mode === 'login'
-                  ? 'bg-[#162038] text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Student Sign In
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => handleModeSwitch('register')}
-              className={`rounded-md py-2 text-sm font-medium transition-colors whitespace-nowrap ${
-                mode === 'register'
-                  ? 'bg-[#162038] text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Student Registration
-            </button>
-          </div>
-
-          {/* Google OAuth Login */}
-          <div className="mt-6">
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={isGoogleLoading || isSubmitting}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-[#243452] bg-[#0B1221] px-4 py-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-[#344A75] hover:bg-[#131D33] hover:text-white disabled:opacity-60"
-            >
-              {isGoogleLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin text-blue-400" aria-hidden="true" />
-              ) : (
-                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#EA4335"
-                    d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.8-5.4 3.8-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-                  />
-                </svg>
-              )}
-              <span>
-                {isGoogleLoading ? 'Redirecting to Google...' : 'Continue with Google'}
-              </span>
-            </button>
-          </div>
-
-          <div className="my-6 flex items-center gap-4">
-            <div className="h-px flex-1 bg-[#1E2B45]" />
-            <span className="text-xs text-slate-400">or continue with university email</span>
-            <div className="h-px flex-1 bg-[#1E2B45]" />
-          </div>
-
-          {infoMessage && (
-            <div
-              role="status"
-              className="mb-5 rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-4 py-3 text-sm text-emerald-200"
-            >
-              {infoMessage}
-            </div>
-          )}
-
-          {errorMessage && (
-            <div
-              role="alert"
-              className="mb-5 rounded-lg border border-red-500/40 bg-red-950/30 px-4 py-3 text-sm text-red-200"
-            >
-              {errorMessage}
-            </div>
-          )}
-
-          {mode === 'login' ? (
-            <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="block text-xs font-medium text-slate-300"
+          {mode !== 'reset' && (
+            <>
+              <div
+                role="tablist"
+                aria-label="Authentication mode"
+                className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-[#0B0B10] p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'login'}
+                  onClick={() => handleModeSwitch('login')}
+                  className={`relative rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    mode === 'login' ? 'text-white' : 'text-zinc-400 hover:text-white'
+                  }`}
                 >
+                  {mode === 'login' && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      transition={APPLE_SPRING}
+                      className="absolute inset-0 rounded-lg border border-violet-500/35 bg-violet-500/15"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">Student Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'register'}
+                  onClick={() => handleModeSwitch('register')}
+                  className={`relative rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    mode === 'register' ? 'text-white' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {mode === 'register' && (
+                    <motion.span
+                      layoutId="auth-mode-pill"
+                      transition={APPLE_SPRING}
+                      className="absolute inset-0 rounded-lg border border-violet-500/35 bg-violet-500/15"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">Student Registration</span>
+                </button>
+              </div>
+
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={isGoogleLoading || isSubmitting}
+                  className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-white/[0.1] bg-[#0B0B10] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-white/[0.2] hover:bg-[#191922] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isGoogleLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-violet-400" aria-hidden="true" />
+                  ) : (
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        fill="#EA4335"
+                        d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"
+                      />
+                    </svg>
+                  )}
+                  <span>Continue with Google</span>
+                </button>
+              </div>
+
+              <div className="my-5 flex items-center gap-3">
+                <div className="h-px flex-1 bg-white/[0.08]" />
+                <span className="text-[11px] text-zinc-500">or with university email</span>
+                <div className="h-px flex-1 bg-white/[0.08]" />
+              </div>
+            </>
+          )}
+
+          <AnimatePresence mode="wait">
+            {errorMessage && (
+              <motion.div
+                key="auth-error"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="mb-4 rounded-lg border border-red-500/35 bg-red-950/30 px-4 py-3 text-xs text-red-200"
+              >
+                {errorMessage}
+              </motion.div>
+            )}
+
+            {infoMessage && (
+              <motion.div
+                key="auth-info"
+                role="status"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                className="mb-4 rounded-lg border border-emerald-500/35 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200"
+              >
+                {infoMessage}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {mode === 'login' && (
+            <form onSubmit={handleLoginSubmit} className="space-y-4" noValidate>
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-medium text-zinc-300">
                   Student Email
                 </label>
                 <input
@@ -327,17 +357,26 @@ export function AuthPage({
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="student@university.edu"
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="login-password"
-                  className="block text-xs font-medium text-slate-300"
-                >
-                  Password
-                </label>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="login-password" className="block text-xs font-medium text-zinc-300">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetEmail(loginEmail);
+                      handleModeSwitch('reset');
+                    }}
+                    className="text-[11px] font-medium text-violet-400 hover:text-violet-300"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <input
                   id="login-password"
                   type="password"
@@ -346,66 +385,59 @@ export function AuthPage({
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading}
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-60"
               >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                )}
-                <span>{isSubmitting ? 'Signing In...' : 'Sign In to Workspace'}</span>
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Sign In to Workspace</span>
               </button>
             </form>
-          ) : (
-            <form onSubmit={handleRegisterSubmit} noValidate className="space-y-4">
+          )}
+
+          {mode === 'register' && (
+            <form onSubmit={handleRegisterSubmit} className="space-y-4" noValidate>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="reg-name"
-                    className="block text-xs font-medium text-slate-300"
-                  >
+                  <label htmlFor="reg-name" className="block text-xs font-medium text-zinc-300">
                     Full Name
                   </label>
                   <input
                     id="reg-name"
                     type="text"
+                    autoComplete="name"
                     required
                     value={regName}
                     onChange={(e) => setRegName(e.target.value)}
                     placeholder="Jordan Patel"
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="reg-email"
-                    className="block text-xs font-medium text-slate-300"
-                  >
+                  <label htmlFor="reg-email" className="block text-xs font-medium text-zinc-300">
                     Student Email
                   </label>
                   <input
                     id="reg-email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
                     placeholder="jordan.patel@university.edu"
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                   />
                 </div>
               </div>
 
               <div>
-                <label
-                  htmlFor="reg-university"
-                  className="block text-xs font-medium text-slate-300"
-                >
+                <label htmlFor="reg-university" className="block text-xs font-medium text-zinc-300">
                   University / Institution
                 </label>
                 <input
@@ -415,37 +447,31 @@ export function AuthPage({
                   value={regUniversity}
                   onChange={(e) => setRegUniversity(e.target.value)}
                   placeholder="University of California, Berkeley"
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="reg-year"
-                    className="block text-xs font-medium text-slate-300"
-                  >
+                  <label htmlFor="reg-year" className="block text-xs font-medium text-zinc-300">
                     Academic Year
                   </label>
                   <select
                     id="reg-year"
                     value={regYear}
                     onChange={(e) => setRegYear(e.target.value as AcademicYear)}
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                   >
-                    {ACADEMIC_YEARS.map((year) => (
-                      <option key={year} value={year}>
-                        {year}
+                    {ACADEMIC_YEARS.map((yr) => (
+                      <option key={yr} value={yr}>
+                        {yr}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="reg-department"
-                    className="block text-xs font-medium text-slate-300"
-                  >
+                  <label htmlFor="reg-department" className="block text-xs font-medium text-zinc-300">
                     Department
                   </label>
                   <input
@@ -454,46 +480,41 @@ export function AuthPage({
                     required
                     value={regDepartment}
                     onChange={(e) => setRegDepartment(e.target.value)}
-                    placeholder="Computer Science"
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="reg-password"
-                    className="block text-xs font-medium text-slate-300"
-                  >
-                    Password (min. 8 characters)
+                  <label htmlFor="reg-password" className="block text-xs font-medium text-zinc-300">
+                    Password (min. 8 chars)
                   </label>
                   <input
                     id="reg-password"
                     type="password"
+                    autoComplete="new-password"
                     required
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
                     placeholder="Create a password"
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                   />
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="reg-confirm"
-                    className="block text-xs font-medium text-slate-300"
-                  >
+                  <label htmlFor="reg-confirm" className="block text-xs font-medium text-zinc-300">
                     Confirm Password
                   </label>
                   <input
                     id="reg-confirm"
                     type="password"
+                    autoComplete="new-password"
                     required
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
                   />
                 </div>
               </div>
@@ -501,12 +522,47 @@ export function AuthPage({
               <button
                 type="submit"
                 disabled={isSubmitting || isGoogleLoading}
-                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-60"
               >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                )}
-                <span>{isSubmitting ? 'Creating Student Account...' : 'Create Student Account'}</span>
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Create Student Account</span>
+              </button>
+            </form>
+          )}
+
+          {mode === 'reset' && (
+            <form onSubmit={handleResetSubmit} className="space-y-4" noValidate>
+              <div>
+                <label htmlFor="reset-email" className="block text-xs font-medium text-zinc-300">
+                  Account Email
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="student@university.edu"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm placeholder:text-zinc-600"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-zinc-200 active:scale-[0.98] disabled:opacity-60"
+              >
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Send Recovery Link</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleModeSwitch('login')}
+                className="w-full text-center text-xs font-medium text-zinc-400 hover:text-white"
+              >
+                Back to Sign In
               </button>
             </form>
           )}

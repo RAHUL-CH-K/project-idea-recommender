@@ -8,6 +8,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { AnimatedArcGauge } from '../components/MotionPrimitives.tsx';
 import { PROJECT_DOMAINS } from '../data/seedData.ts';
 import { generateAiUniquenessInsights } from '../services/aiService.ts';
 import { analyzeProjectUniqueness } from '../services/uniquenessEngine.ts';
@@ -144,18 +145,18 @@ export function UniquenessCheckerPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#1E2B45] pb-6 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 md:flex-row md:items-end">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Project Uniqueness &amp; Similarity Checker
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
+          <p className="mt-1.5 max-w-2xl text-sm text-zinc-400">
             Compare your proposed idea against all {projects.length} projects in Supabase
             using deterministic TF-IDF, cosine similarity, problem-statement overlap,
             and technology matching.
           </p>
         </div>
-        <span className="font-mono text-xs tabular-nums text-slate-400 whitespace-nowrap">
+        <span className="font-mono text-xs tabular-nums text-zinc-400 whitespace-nowrap">
           {isLoadingProjects ? 'Loading catalog...' : `${projects.length} catalog projects`}
         </span>
       </div>
@@ -165,10 +166,10 @@ export function UniquenessCheckerPage({
         <form
           onSubmit={handleAnalyzeSubmit}
           noValidate
-          className="space-y-5 rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 lg:col-span-5"
+          className="space-y-5 rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] lg:col-span-5"
         >
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-            <FileSearch className="h-4 w-4 text-blue-400" aria-hidden="true" />
+            <FileSearch className="h-4 w-4 text-violet-400" aria-hidden="true" />
             <span>Submit Your Project Concept</span>
           </h2>
 
@@ -182,7 +183,7 @@ export function UniquenessCheckerPage({
           )}
 
           <div>
-            <label htmlFor="uniq-title" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-title" className="block text-xs font-medium text-zinc-300">
               Project Title
             </label>
             <input
@@ -191,19 +192,19 @@ export function UniquenessCheckerPage({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., AI-Assisted Campus Study Group Matcher"
-              className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+              className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500"
             />
           </div>
 
           <div>
-            <label htmlFor="uniq-domain" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-domain" className="block text-xs font-medium text-zinc-300">
               Project Domain
             </label>
             <select
               id="uniq-domain"
               value={domain}
               onChange={(e) => setDomain(e.target.value as ProjectDomain | '')}
-              className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+              className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
             >
               <option value="">Select domain (optional)</option>
               {PROJECT_DOMAINS.map((d) => (
@@ -215,7 +216,7 @@ export function UniquenessCheckerPage({
           </div>
 
           <div>
-            <label htmlFor="uniq-problem" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-problem" className="block text-xs font-medium text-zinc-300">
               Problem Statement
             </label>
             <textarea
@@ -224,12 +225,12 @@ export function UniquenessCheckerPage({
               value={problemStatement}
               onChange={(e) => setProblemStatement(e.target.value)}
               placeholder="Describe the specific pain point or academic/industry gap..."
-              className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+              className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500"
             />
           </div>
 
           <div>
-            <label htmlFor="uniq-solution" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-solution" className="block text-xs font-medium text-zinc-300">
               Proposed Solution
             </label>
             <textarea
@@ -238,12 +239,12 @@ export function UniquenessCheckerPage({
               value={proposedSolution}
               onChange={(e) => setProposedSolution(e.target.value)}
               placeholder="Explain your technical approach, workflow, and architecture..."
-              className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+              className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500"
             />
           </div>
 
           <div>
-            <label htmlFor="uniq-tech" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-tech" className="block text-xs font-medium text-zinc-300">
               Technologies ({technologies.length})
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -259,12 +260,12 @@ export function UniquenessCheckerPage({
                   }
                 }}
                 placeholder="e.g., Python, React, PostgreSQL"
-                className="flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="saas-input flex-1 px-3 py-2 text-sm text-white placeholder:text-zinc-500"
               />
               <button
                 type="button"
                 onClick={() => addTech(techInput)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2C3E61] bg-[#162038] px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-[#1E2B4A]"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#191922] px-3 py-2 text-xs font-semibold text-zinc-100 transition-colors hover:border-white/[0.2] hover:bg-[#22222E]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add</span>
@@ -279,7 +280,7 @@ export function UniquenessCheckerPage({
                     onClick={() =>
                       setTechnologies((prev) => prev.filter((t) => t !== tech))
                     }
-                    className="inline-flex items-center gap-1 rounded border border-blue-500/35 bg-blue-600/15 px-2 py-1 text-xs text-blue-200 hover:border-red-400/50 hover:text-red-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/15 px-2.5 py-1 text-xs text-violet-200 transition-colors hover:border-red-400/50 hover:text-red-200"
                   >
                     <span>{tech}</span>
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -290,7 +291,7 @@ export function UniquenessCheckerPage({
           </div>
 
           <div>
-            <label htmlFor="uniq-feature" className="block text-xs font-medium text-slate-300">
+            <label htmlFor="uniq-feature" className="block text-xs font-medium text-zinc-300">
               Key Features ({keyFeatures.length})
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -306,12 +307,12 @@ export function UniquenessCheckerPage({
                   }
                 }}
                 placeholder="e.g., Offline sync queue, Grad-CAM explainability"
-                className="flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="saas-input flex-1 px-3 py-2 text-sm text-white placeholder:text-zinc-500"
               />
               <button
                 type="button"
                 onClick={() => addFeature(featureInput)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2C3E61] bg-[#162038] px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-[#1E2B4A]"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#191922] px-3 py-2 text-xs font-semibold text-zinc-100 transition-colors hover:border-white/[0.2] hover:bg-[#22222E]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Add</span>
@@ -326,7 +327,7 @@ export function UniquenessCheckerPage({
                     onClick={() =>
                       setKeyFeatures((prev) => prev.filter((f) => f !== feat))
                     }
-                    className="inline-flex items-center gap-1 rounded border border-indigo-500/35 bg-indigo-600/15 px-2 py-1 text-xs text-indigo-200 hover:border-red-400/50 hover:text-red-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/15 px-2.5 py-1 text-xs text-violet-200 transition-colors hover:border-red-400/50 hover:text-red-200"
                   >
                     <span>{feat}</span>
                     <X className="h-3 w-3" aria-hidden="true" />
@@ -339,7 +340,7 @@ export function UniquenessCheckerPage({
           <button
             type="submit"
             disabled={isLoadingProjects}
-            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+            className="w-full rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-zinc-200 disabled:opacity-60"
           >
             Run TF-IDF Similarity &amp; Uniqueness Check
           </button>
@@ -348,12 +349,12 @@ export function UniquenessCheckerPage({
         {/* Results Panel */}
         <div className="space-y-6 lg:col-span-7">
           {!analysis ? (
-            <div className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-10 text-center">
-              <FileSearch className="mx-auto h-8 w-8 text-blue-400" aria-hidden="true" />
+            <div className="rounded-xl border border-white/[0.08] bg-[#13131A] p-10 text-center shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+              <FileSearch className="mx-auto h-8 w-8 text-violet-400" aria-hidden="true" />
               <p className="mt-4 font-display text-lg font-semibold text-white">
-                Check Idea Originality Against the 50-Project Catalog
+                Check Idea Originality Against the {projects.length}-Project Catalog
               </p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+              <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
                 Enter your project title, problem statement, proposed solution, and
                 stack on the left to compute TF-IDF cosine similarity and identify
                 concrete differentiators.
@@ -362,22 +363,24 @@ export function UniquenessCheckerPage({
           ) : (
             <>
               {/* Summary Strip */}
-              <section className="grid grid-cols-1 gap-4 rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:grid-cols-3">
+              <section className="grid grid-cols-1 items-center gap-4 rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:grid-cols-3">
                 <div>
-                  <p className="text-xs text-slate-400">Overall Max Similarity</p>
+                  <p className="text-xs text-zinc-400">Overall Max Similarity</p>
                   <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-amber-300">
                     {analysis.overallSimilarityPercent}%
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs text-slate-400">Originality Score</p>
-                  <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-emerald-300">
-                    {analysis.uniquenessScorePercent}%
-                  </p>
+                <div className="flex justify-start sm:justify-center">
+                  <AnimatedArcGauge
+                    value={analysis.uniquenessScorePercent}
+                    label="Originality Score"
+                    size={112}
+                    accentColor="#10B981"
+                  />
                 </div>
-                <div>
-                  <p className="text-xs text-slate-400">Assessment Verdict</p>
-                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-500/35 bg-blue-600/15 px-2.5 py-1 text-xs font-semibold text-blue-200">
+                <div className="sm:text-right">
+                  <p className="text-xs text-zinc-400">Assessment Verdict</p>
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-violet-500/35 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{analysis.verdict}</span>
                   </p>
@@ -385,26 +388,26 @@ export function UniquenessCheckerPage({
               </section>
 
               {/* Unique Aspects & Originality Suggestions */}
-              <section className="grid grid-cols-1 gap-5 rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 md:grid-cols-2">
+              <section className="grid grid-cols-1 gap-5 rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] md:grid-cols-2">
                 <div>
                   <h3 className="text-xs font-semibold text-emerald-400">
                     Unique Aspects Detected
                   </h3>
                   {analysis.uniqueAspects.length === 0 ? (
-                    <p className="mt-2 text-xs text-slate-400">
+                    <p className="mt-2 text-xs text-zinc-400">
                       Add distinctive features or technologies to highlight unique scope.
                     </p>
                   ) : (
-                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-300">
+                    <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-zinc-300">
                       {analysis.uniqueAspects.map((item) => (
                         <li key={item}>— {item}</li>
                       ))}
                     </ul>
                   )}
                   {analysis.matchingTechnologies.length > 0 && (
-                    <p className="mt-4 border-t border-[#1E2B45] pt-3 text-xs text-slate-400">
+                    <p className="mt-4 border-t border-white/[0.08] pt-3 text-xs text-zinc-400">
                       Shared catalog technologies:{' '}
-                      <span className="font-mono text-slate-200">
+                      <span className="font-mono text-zinc-200">
                         {analysis.matchingTechnologies.join(', ')}
                       </span>
                     </p>
@@ -415,7 +418,7 @@ export function UniquenessCheckerPage({
                   <h3 className="text-xs font-semibold text-amber-300">
                     Originality Improvement Suggestions
                   </h3>
-                  <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-300">
+                  <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-zinc-300">
                     {analysis.originalitySuggestions.map((sug) => (
                       <li key={sug}>— {sug}</li>
                     ))}
@@ -424,22 +427,22 @@ export function UniquenessCheckerPage({
               </section>
 
               {/* Gemini AI Differentiator Advisor */}
-              <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6">
-                <div className="flex flex-col justify-between gap-3 border-b border-[#1E2B45] pb-4 sm:flex-row sm:items-center">
+              <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+                <div className="flex flex-col justify-between gap-3 border-b border-white/[0.08] pb-4 sm:flex-row sm:items-center">
                   <div>
                     <h3 className="flex items-center gap-2 font-display text-base font-semibold text-white">
-                      <Sparkles className="h-4 w-4 text-indigo-400" aria-hidden="true" />
-                      <span>Gemini Originality &amp; Differentiator Advisor</span>
+                      <Sparkles className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                      <span>Gemini AI Idea Evaluator &amp; Advisor</span>
                     </h3>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      Explains TF-IDF overlap results and suggests novel differentiators.
+                    <p className="mt-0.5 text-xs text-zinc-400">
+                      Evaluates feasibility, complexity, learning value, practicality, and originality potential.
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={isGeneratingAi}
                     onClick={handleGenerateAiInsights}
-                    className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-500 disabled:opacity-60 whitespace-nowrap"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black transition-colors hover:bg-zinc-200 disabled:opacity-60 whitespace-nowrap"
                   >
                     {isGeneratingAi ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -448,8 +451,8 @@ export function UniquenessCheckerPage({
                     )}
                     <span>
                       {isGeneratingAi
-                        ? 'Analyzing with Gemini...'
-                        : 'Explain & Suggest Differentiators'}
+                        ? 'Evaluating with Gemini...'
+                        : 'Evaluate Idea with Gemini'}
                     </span>
                   </button>
                 </div>
@@ -466,41 +469,117 @@ export function UniquenessCheckerPage({
 
                 {aiInsights && (
                   <div className="mt-4 space-y-4">
-                    <p className="text-xs leading-relaxed text-slate-200">
+                    <p className="text-xs leading-relaxed text-zinc-200">
                       {aiInsights.overlapExplanation}
                     </p>
+
+                    {(aiInsights.feasibility ||
+                      aiInsights.complexity ||
+                      aiInsights.learningValue ||
+                      aiInsights.practicalUsefulness ||
+                      aiInsights.originalityPotential) && (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {aiInsights.feasibility && (
+                          <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3">
+                            <p className="text-[11px] font-semibold text-emerald-300">
+                              Feasibility
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                              {aiInsights.feasibility}
+                            </p>
+                          </div>
+                        )}
+                        {aiInsights.complexity && (
+                          <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3">
+                            <p className="text-[11px] font-semibold text-violet-300">
+                              Complexity
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                              {aiInsights.complexity}
+                            </p>
+                          </div>
+                        )}
+                        {aiInsights.learningValue && (
+                          <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3">
+                            <p className="text-[11px] font-semibold text-zinc-200">
+                              Learning Value
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                              {aiInsights.learningValue}
+                            </p>
+                          </div>
+                        )}
+                        {aiInsights.practicalUsefulness && (
+                          <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3">
+                            <p className="text-[11px] font-semibold text-zinc-200">
+                              Practical Usefulness
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                              {aiInsights.practicalUsefulness}
+                            </p>
+                          </div>
+                        )}
+                        {aiInsights.originalityPotential && (
+                          <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3 sm:col-span-2">
+                            <p className="text-[11px] font-semibold text-amber-300">
+                              Originality Potential (AI Estimate)
+                            </p>
+                            <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+                              {aiInsights.originalityPotential}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {aiInsights.recommendedTechnologies &&
+                      aiInsights.recommendedTechnologies.length > 0 && (
+                        <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3">
+                          <p className="text-[11px] font-semibold text-zinc-300">
+                            Suggested Technologies
+                          </p>
+                          <p className="mt-1 font-mono text-xs text-violet-300">
+                            {aiInsights.recommendedTechnologies.join(' · ')}
+                          </p>
+                        </div>
+                      )}
+
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="rounded-lg border border-[#1E2B45] bg-[#0B1221] p-3.5">
+                      <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
                         <p className="text-xs font-semibold text-emerald-300">
                           Recommended Differentiators
                         </p>
-                        <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
+                        <ul className="mt-2 space-y-1.5 text-xs text-zinc-300">
                           {aiInsights.differentiators.map((d) => (
                             <li key={d}>— {d}</li>
                           ))}
                         </ul>
                       </div>
-                      <div className="rounded-lg border border-[#1E2B45] bg-[#0B1221] p-3.5">
-                        <p className="text-xs font-semibold text-indigo-300">
+                      <div className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5">
+                        <p className="text-xs font-semibold text-violet-300">
                           Originality Upgrades
                         </p>
-                        <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
+                        <ul className="mt-2 space-y-1.5 text-xs text-zinc-300">
                           {aiInsights.originalityImprovements.map((imp) => (
                             <li key={imp}>— {imp}</li>
                           ))}
                         </ul>
                       </div>
                     </div>
+
+                    <p className="text-[11px] text-zinc-500">
+                      Note: AI originality and feasibility assessments are estimates based on your description and the catalog—not definitive proof of uniqueness.
+                    </p>
                   </div>
                 )}
               </section>
 
               {/* Similar Existing Projects */}
-              <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6">
+              <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
                 <h3 className="font-display text-base font-semibold text-white">
                   Most Similar Existing Projects (Top 5)
                 </h3>
-                <div className="mt-4 divide-y divide-[#1E2B45]">
+                <div className="mt-4 divide-y divide-white/[0.06]">
                   {analysis.similarProjects.map((match) => (
                     <div
                       key={match.projectId}
@@ -510,22 +589,22 @@ export function UniquenessCheckerPage({
                         <button
                           type="button"
                           onClick={() => onOpenProject(match.projectId)}
-                          className="text-left font-medium text-white transition-colors hover:text-blue-300"
+                          className="text-left font-medium text-white transition-colors hover:text-violet-300"
                         >
                           {match.title}
                         </button>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-zinc-400">
                           {match.domain} · {match.difficulty} · Problem similarity{' '}
-                          <span className="font-mono text-slate-200">
+                          <span className="font-mono text-zinc-200">
                             {match.problemSimilarity}%
                           </span>{' '}
                           · Tech overlap{' '}
-                          <span className="font-mono text-slate-200">
+                          <span className="font-mono text-zinc-200">
                             {match.techOverlapPercent}%
                           </span>
                         </p>
                         {match.matchingTechnologies.length > 0 && (
-                          <p className="mt-1 font-mono text-[11px] text-blue-300">
+                          <p className="mt-1 font-mono text-[11px] text-violet-300">
                             Matching tech: {match.matchingTechnologies.join(', ')}
                           </p>
                         )}
@@ -534,7 +613,7 @@ export function UniquenessCheckerPage({
                         <p className="font-mono text-lg font-bold tabular-nums text-amber-300">
                           {match.overallSimilarity}%
                         </p>
-                        <p className="text-[11px] text-slate-400">Similarity</p>
+                        <p className="text-[11px] text-zinc-400">Similarity</p>
                       </div>
                     </div>
                   ))}

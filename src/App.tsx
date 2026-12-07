@@ -1,18 +1,50 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { Loader2 } from 'lucide-react';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
+import { InteractiveCursor } from './components/InteractiveCursor.tsx';
+import { PageTransition } from './components/MotionPrimitives.tsx';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner.tsx';
 import { WorkspaceLayout } from './components/WorkspaceLayout.tsx';
 import { SEED_TEAMMATES } from './data/seedData.ts';
-import { AuthPage } from './pages/AuthPage.tsx';
-import { DashboardPage } from './pages/DashboardPage.tsx';
-import { LandingPage } from './pages/LandingPage.tsx';
-import { ProfilePage } from './pages/ProfilePage.tsx';
-import { ProjectDetailsPage } from './pages/ProjectDetailsPage.tsx';
-import { RecommendationsPage } from './pages/RecommendationsPage.tsx';
-import { TeamCollaborationPage } from './pages/TeamCollaborationPage.tsx';
-import { UniquenessCheckerPage } from './pages/UniquenessCheckerPage.tsx';
+import {
+  PROTECTED_ROUTES,
+  parseRouteFromLocation,
+  syncUrlToRoute,
+} from './utils/appRouting.ts';
+
+const AuthPage = lazy(() =>
+  import('./pages/AuthPage.tsx').then((m) => ({ default: m.AuthPage })),
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage.tsx').then((m) => ({ default: m.DashboardPage })),
+);
+const LandingPage = lazy(() =>
+  import('./pages/LandingPage.tsx').then((m) => ({ default: m.LandingPage })),
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage.tsx').then((m) => ({ default: m.ProfilePage })),
+);
+const ProjectDetailsPage = lazy(() =>
+  import('./pages/ProjectDetailsPage.tsx').then((m) => ({
+    default: m.ProjectDetailsPage,
+  })),
+);
+const RecommendationsPage = lazy(() =>
+  import('./pages/RecommendationsPage.tsx').then((m) => ({
+    default: m.RecommendationsPage,
+  })),
+);
+const TeamCollaborationPage = lazy(() =>
+  import('./pages/TeamCollaborationPage.tsx').then((m) => ({
+    default: m.TeamCollaborationPage,
+  })),
+);
+const UniquenessCheckerPage = lazy(() =>
+  import('./pages/UniquenessCheckerPage.tsx').then((m) => ({
+    default: m.UniquenessCheckerPage,
+  })),
+);
 import {
   getCurrentSession,
   logoutUser,
@@ -63,7 +95,9 @@ import type {
   ActivityType,
   AiProjectGuidance,
   AppRoute,
+  ProjectDomain,
   ProjectIdea,
+  ProjectTaskItem,
   ResearchPaperItem,
   SkillCatalogItem,
   StudentProfile,
@@ -71,68 +105,6 @@ import type {
   TeamInvitationItem,
   TeammateProfile,
 } from './types/index.ts';
-
-const PROTECTED_ROUTES: ReadonlySet<AppRoute> = new Set([
-  'dashboard',
-  'recommendations',
-  'project-details',
-  'uniqueness',
-  'profile',
-  'team',
-]);
-
-const ROUTE_TO_PATH: Record<AppRoute, string> = {
-  landing: '/',
-  auth: '/auth',
-  dashboard: '/dashboard',
-  recommendations: '/recommendations',
-  'project-details': '/project-details',
-  uniqueness: '/uniqueness',
-  profile: '/profile',
-  team: '/team',
-};
-
-function parseRouteFromLocation(): {
-  route: AppRoute;
-  projectId: string | null;
-} {
-  if (typeof window === 'undefined') {
-    return { route: 'landing', projectId: null };
-  }
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  const params = new URLSearchParams(window.location.search);
-  const projectId = params.get('id');
-
-  const matched = (Object.entries(ROUTE_TO_PATH) as [AppRoute, string][]).find(
-    ([, p]) => p === path,
-  );
-  return {
-    route: matched ? matched[0] : 'landing',
-    projectId,
-  };
-}
-
-function syncUrlToRoute(
-  nextRoute: AppRoute,
-  projectId?: string | null,
-  replace = false,
-): void {
-  if (typeof window === 'undefined') return;
-  const basePath = ROUTE_TO_PATH[nextRoute] ?? '/';
-  const nextUrl =
-    nextRoute === 'project-details' && projectId
-      ? `${basePath}?id=${encodeURIComponent(projectId)}`
-      : basePath;
-
-  const current = `${window.location.pathname}${window.location.search}`;
-  if (current === nextUrl) return;
-
-  if (replace) {
-    window.history.replaceState(null, '', nextUrl);
-  } else {
-    window.history.pushState(null, '', nextUrl);
-  }
-}
 
 export default function App() {
   const initialLocation = useMemo(() => parseRouteFromLocation(), []);
@@ -168,6 +140,12 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     initialLocation.projectId,
   );
+  const [recentProjectIds, setRecentProjectIds] = useState<string[]>([]);
+  const [browseFilter, setBrowseFilter] = useState<{
+    domain?: ProjectDomain | 'All';
+    query?: string;
+    nonce: number;
+  }>({ domain: 'All', query: '', nonce: 0 });
   const [teamSkillFilter, setTeamSkillFilter] = useState<string[]>([]);
 
   const [supabaseProjects, setSupabaseProjects] = useState<ProjectIdea[]>([]);
@@ -237,6 +215,7 @@ export default function App() {
   }, [session]);
 
   const loadSupabaseProjects = useCallback(async () => {
+    await Promise.resolve();
     setIsLoadingProjects(true);
     setProjectsError(null);
 
@@ -272,11 +251,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadSupabaseProjects();
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void loadSupabaseProjects();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [loadSupabaseProjects]);
 
   const hydrateUserDatabase = useCallback(
     async (activeSession: Session, projectsList: ProjectIdea[]) => {
+      await Promise.resolve();
       const user = activeSession.user;
       setIsHydratingDb(true);
       try {
@@ -438,7 +426,15 @@ export default function App() {
   // Hydrate Supabase DB tables whenever user session or projects catalog updates
   useEffect(() => {
     if (!session?.user) return;
-    void hydrateUserDatabase(session, supabaseProjects);
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) {
+        void hydrateUserDatabase(session, supabaseProjects);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [session, supabaseProjects, hydrateUserDatabase]);
 
   const updateWorkspaceForUser = useCallback(
@@ -579,6 +575,7 @@ export default function App() {
     );
   }, [
     studentProfile,
+    hasDirectoryRpc,
     directoryPeers,
     hasInvitationsTable,
     teamInvitations,
@@ -803,6 +800,7 @@ export default function App() {
     },
     [
       session,
+      hasDirectoryRpc,
       directoryPeers,
       hasInvitationsTable,
       teamInvitations,
@@ -950,13 +948,88 @@ export default function App() {
   const handleOpenProject = useCallback(
     (projectId: string) => {
       setSelectedProjectId(projectId);
+      setRecentProjectIds((prev) => {
+        const next = [projectId, ...prev.filter((id) => id !== projectId)].slice(0, 6);
+        if (session?.user?.id) {
+          setWorkspaceState((curr) => {
+            const updated = { ...curr, recentProjectIds: next };
+            saveUserWorkspaceState(session.user.id, updated);
+            return updated;
+          });
+        }
+        return next;
+      });
       const proj = liveRecommendations.find((p) => p.id === projectId);
       if (proj) {
         recordActivity('viewed_project', `Viewed ${proj.title}`, proj.domain);
       }
       navigate('project-details', projectId);
     },
-    [liveRecommendations, recordActivity, navigate],
+    [liveRecommendations, recordActivity, navigate, session],
+  );
+
+  const handleBrowseFilter = useCallback(
+    (opts: { domain?: string; query?: string }) => {
+      setBrowseFilter((prev) => ({
+        domain: (opts.domain as ProjectDomain) ?? 'All',
+        query: opts.query ?? '',
+        nonce: prev.nonce + 1,
+      }));
+      navigate('recommendations');
+    },
+    [navigate],
+  );
+
+  const handleSaveProjectNote = useCallback(
+    (projectId: string, note: string) => {
+      const userId = session?.user?.id;
+      if (!userId) return;
+      setWorkspaceState((prev) => {
+        const next: UserWorkspaceState = {
+          ...prev,
+          projectNotes: { ...(prev.projectNotes ?? {}), [projectId]: note },
+        };
+        saveUserWorkspaceState(userId, next);
+        return next;
+      });
+    },
+    [session],
+  );
+
+  const handleUpdateProjectTasks = useCallback(
+    (projectId: string, tasks: ProjectTaskItem[]) => {
+      const userId = session?.user?.id;
+      if (!userId) return;
+      setWorkspaceState((prev) => {
+        const next: UserWorkspaceState = {
+          ...prev,
+          projectTasks: { ...(prev.projectTasks ?? {}), [projectId]: tasks },
+        };
+        saveUserWorkspaceState(userId, next);
+        return next;
+      });
+    },
+    [session],
+  );
+
+  const handleChangeProjectCollection = useCallback(
+    (projectId: string, collection: string) => {
+      const userId = session?.user?.id;
+      if (!userId) return;
+      setWorkspaceState((prev) => {
+        const next: UserWorkspaceState = {
+          ...prev,
+          projectCollections: {
+            ...(prev.projectCollections ?? {}),
+            [projectId]: collection,
+          },
+        };
+        saveUserWorkspaceState(userId, next);
+        return next;
+      });
+      showToast(`Moved project to ${collection} collection.`, 'success');
+    },
+    [session, showToast],
   );
 
   const handleFindTeammatesForSkills = useCallback(
@@ -1034,6 +1107,7 @@ export default function App() {
     if (route === 'auth' || !studentProfile) {
       return (
         <AuthPage
+          key={authInitialMode}
           initialMode={authInitialMode}
           onBackToLanding={() => navigate('landing')}
           onAuthSuccess={handleAuthSuccess}
@@ -1051,154 +1125,207 @@ export default function App() {
         activeRoute={activeWorkspaceRoute}
         breadcrumbLabel={breadcrumbLabel}
         savedCount={liveSavedCount}
+        savedProjectIds={savedProjectIds}
+        projects={supabaseProjects}
+        onOpenProject={handleOpenProject}
+        onBrowseFilter={handleBrowseFilter}
         onNavigate={navigate}
         onSignOut={handleSignOut}
       >
-        {activeWorkspaceRoute === 'dashboard' && (
-          <DashboardPage
-            student={studentProfile}
-            recommendations={liveRecommendations}
-            teammates={liveTeammates}
-            pendingInvitationsCount={
-              hasInvitationsTable
-                ? teamInvitations.filter((inv) => inv.status === 'pending').length
-                : undefined
-            }
-            activity={
-              hasActivityTable && dbActivityLogs !== null
-                ? dbActivityLogs
-                : workspaceState.activity
-            }
-            pendingProjectId={pendingProjectId}
-            isLoadingProjects={isLoadingProjects || isHydratingDb}
-            projectsError={projectsError}
-            onRetryProjects={loadSupabaseProjects}
-            onOpenProject={handleOpenProject}
-            onToggleSave={handleToggleSaveProject}
-            onNavigate={navigate}
-          />
-        )}
+        <AnimatePresence mode="wait">
+          {activeWorkspaceRoute === 'dashboard' && (
+            <PageTransition routeKey="dashboard">
+              <DashboardPage
+                student={studentProfile}
+                recommendations={liveRecommendations}
+                teammates={liveTeammates}
+                recentProjectIds={
+                  recentProjectIds.length > 0
+                    ? recentProjectIds
+                    : workspaceState.recentProjectIds ?? []
+                }
+                pendingInvitationsCount={
+                  hasInvitationsTable
+                    ? teamInvitations.filter((inv) => inv.status === 'pending').length
+                    : undefined
+                }
+                activity={
+                  hasActivityTable && dbActivityLogs !== null
+                    ? dbActivityLogs
+                    : workspaceState.activity
+                }
+                pendingProjectId={pendingProjectId}
+                isLoadingProjects={isLoadingProjects || isHydratingDb}
+                projectsError={projectsError}
+                onRetryProjects={loadSupabaseProjects}
+                onOpenProject={handleOpenProject}
+                onToggleSave={handleToggleSaveProject}
+                onSaveProfile={handleSaveProfile}
+                onNavigate={navigate}
+              />
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'recommendations' && (
-          <RecommendationsPage
-            recommendations={liveRecommendations}
-            studentSkillsCount={studentProfile.skills.length}
-            pendingProjectId={pendingProjectId}
-            isLoading={isLoadingProjects || isHydratingDb}
-            error={projectsError}
-            onRetry={loadSupabaseProjects}
-            onOpenProject={handleOpenProject}
-            onToggleSave={handleToggleSaveProject}
-            onNavigate={navigate}
-          />
-        )}
+          {activeWorkspaceRoute === 'recommendations' && (
+            <PageTransition routeKey="recommendations">
+              <RecommendationsPage
+                key={browseFilter.nonce}
+                recommendations={liveRecommendations}
+                studentSkillsCount={studentProfile.skills.length}
+                initialDomainFilter={browseFilter.domain ?? 'All'}
+                initialSearchQuery={browseFilter.query ?? ''}
+                pendingProjectId={pendingProjectId}
+                isLoading={isLoadingProjects || isHydratingDb}
+                error={projectsError}
+                onRetry={loadSupabaseProjects}
+                onOpenProject={handleOpenProject}
+                onToggleSave={handleToggleSaveProject}
+                onNavigate={navigate}
+              />
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'uniqueness' && (
-          <UniquenessCheckerPage
-            projects={supabaseProjects}
-            isLoadingProjects={isLoadingProjects}
-            onOpenProject={handleOpenProject}
-            onAnalysisComplete={(title, simPercent) =>
-              recordActivity(
-                'checked_uniqueness',
-                `Checked uniqueness for "${title}"`,
-                `${simPercent}% max similarity against catalog`,
-              )
-            }
-          />
-        )}
+          {activeWorkspaceRoute === 'uniqueness' && (
+            <PageTransition routeKey="uniqueness">
+              <UniquenessCheckerPage
+                projects={supabaseProjects}
+                isLoadingProjects={isLoadingProjects}
+                onOpenProject={handleOpenProject}
+                onAnalysisComplete={(title, simPercent) =>
+                  recordActivity(
+                    'checked_uniqueness',
+                    `Checked uniqueness for "${title}"`,
+                    `${simPercent}% max similarity against catalog`,
+                  )
+                }
+              />
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'project-details' && selectedProject && (
-          <ProjectDetailsPage
-            project={selectedProject}
-            student={studentProfile}
-            researchPapers={researchPapers}
-            cachedAiGuidance={aiGuidanceCache[selectedProject.id] ?? null}
-            onAiGuidanceGenerated={(projId, guidance) => {
-              setAiGuidanceCache((prev) => ({ ...prev, [projId]: guidance }));
-              recordActivity(
-                'generated_ai_guidance',
-                `Generated AI guidance for ${selectedProject.title}`,
-                guidance.modelUsed,
-              );
-            }}
-            isSavingProject={pendingProjectId === selectedProject.id}
-            togglingMilestoneId={togglingMilestoneId}
-            onBack={() => navigate('recommendations')}
-            onToggleSave={handleToggleSaveProject}
-            onToggleMilestone={handleToggleMilestone}
-            onFindTeammatesForSkills={handleFindTeammatesForSkills}
-          />
-        )}
+          {activeWorkspaceRoute === 'project-details' && selectedProject && (
+            <PageTransition routeKey={`project-details-${selectedProject.id}`}>
+              <ProjectDetailsPage
+                key={selectedProject.id}
+                project={selectedProject}
+                student={studentProfile}
+                researchPapers={researchPapers}
+                cachedAiGuidance={aiGuidanceCache[selectedProject.id] ?? null}
+                onAiGuidanceGenerated={(projId, guidance) => {
+                  setAiGuidanceCache((prev) => ({ ...prev, [projId]: guidance }));
+                  recordActivity(
+                    'generated_ai_guidance',
+                    `Generated AI guidance for ${selectedProject.title}`,
+                    guidance.modelUsed,
+                  );
+                }}
+                projectNote={workspaceState.projectNotes?.[selectedProject.id] ?? ''}
+                onSaveNote={handleSaveProjectNote}
+                projectTasks={workspaceState.projectTasks?.[selectedProject.id] ?? []}
+                onUpdateTasks={handleUpdateProjectTasks}
+                collectionLabel={
+                  workspaceState.projectCollections?.[selectedProject.id] ?? 'Shortlist'
+                }
+                onChangeCollection={handleChangeProjectCollection}
+                isSavingProject={pendingProjectId === selectedProject.id}
+                togglingMilestoneId={togglingMilestoneId}
+                onBack={() => navigate('recommendations')}
+                onToggleSave={handleToggleSaveProject}
+                onToggleMilestone={handleToggleMilestone}
+                onFindTeammatesForSkills={handleFindTeammatesForSkills}
+              />
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'project-details' && !selectedProject && (
-          <div className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-8 text-center">
-            <p className="font-display text-lg font-semibold text-white">
-              {isLoadingProjects
-                ? 'Loading Project Blueprint...'
-                : 'Project Details Unavailable'}
-            </p>
-            <p className="mt-2 text-sm text-slate-400">
-              {projectsError ??
-                'Select a project from the Recommendations catalog to view its full blueprint.'}
-            </p>
-            <div className="mt-5 flex justify-center gap-3">
-              {projectsError && (
-                <button
-                  type="button"
-                  onClick={loadSupabaseProjects}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-                >
-                  Retry Supabase Connection
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => navigate('recommendations')}
-                className="rounded-lg border border-[#243452] px-4 py-2 text-xs font-medium text-slate-300 hover:text-white"
-              >
-                Back to Recommendations
-              </button>
-            </div>
-          </div>
-        )}
+          {activeWorkspaceRoute === 'project-details' && !selectedProject && (
+            <PageTransition routeKey="project-details-empty">
+              <div className="rounded-xl border border-white/[0.08] bg-[#13131A] p-8 text-center">
+                <p className="font-display text-lg font-semibold text-white">
+                  {isLoadingProjects
+                    ? 'Loading Project Blueprint...'
+                    : 'Project Details Unavailable'}
+                </p>
+                <p className="mt-2 text-sm text-zinc-400">
+                  {projectsError ??
+                    'Select a project from the Recommendations catalog to view its full blueprint.'}
+                </p>
+                <div className="mt-5 flex justify-center gap-3">
+                  {projectsError && (
+                    <button
+                      type="button"
+                      onClick={loadSupabaseProjects}
+                      className="rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-zinc-200"
+                    >
+                      Retry Supabase Connection
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate('recommendations')}
+                    className="rounded-lg border border-white/[0.1] px-4 py-2 text-xs font-medium text-zinc-300 hover:text-white"
+                  >
+                    Back to Recommendations
+                  </button>
+                </div>
+              </div>
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'profile' && (
-          <ProfilePage
-            student={studentProfile}
-            skillsCatalog={skillsCatalog}
-            onSaveProfile={handleSaveProfile}
-          />
-        )}
+          {activeWorkspaceRoute === 'profile' && (
+            <PageTransition routeKey="profile">
+              <ProfilePage
+                key={studentProfile.id}
+                student={studentProfile}
+                skillsCatalog={skillsCatalog}
+                onSaveProfile={handleSaveProfile}
+              />
+            </PageTransition>
+          )}
 
-        {activeWorkspaceRoute === 'team' && (
-          <TeamCollaborationPage
-            student={studentProfile}
-            teammates={liveTeammates}
-            teams={teams}
-            invitations={teamInvitations}
-            projects={supabaseProjects}
-            pendingTeamId={pendingTeamId}
-            pendingInvitationId={pendingInvitationId}
-            isCreatingTeam={isCreatingTeam}
-            onCreateTeam={handleCreateTeam}
-            onJoinTeam={handleJoinTeam}
-            onLeaveTeam={handleLeaveTeam}
-            onAcceptInvitation={handleAcceptInvitation}
-            onDeclineInvitation={handleDeclineInvitation}
-            initialSkillFilter={teamSkillFilter}
-            pendingTeammateId={pendingTeammateId}
-            onClearInitialSkillFilter={() => setTeamSkillFilter([])}
-            onToggleInvite={handleToggleInvite}
-          />
-        )}
+          {activeWorkspaceRoute === 'team' && (
+            <PageTransition routeKey="team">
+              <TeamCollaborationPage
+                student={studentProfile}
+                teammates={liveTeammates}
+                teams={teams}
+                invitations={teamInvitations}
+                projects={supabaseProjects}
+                pendingTeamId={pendingTeamId}
+                pendingInvitationId={pendingInvitationId}
+                isCreatingTeam={isCreatingTeam}
+                onCreateTeam={handleCreateTeam}
+                onJoinTeam={handleJoinTeam}
+                onLeaveTeam={handleLeaveTeam}
+                onAcceptInvitation={handleAcceptInvitation}
+                onDeclineInvitation={handleDeclineInvitation}
+                initialSkillFilter={teamSkillFilter}
+                pendingTeammateId={pendingTeammateId}
+                onClearInitialSkillFilter={() => setTeamSkillFilter([])}
+                onToggleInvite={handleToggleInvite}
+              />
+            </PageTransition>
+          )}
+        </AnimatePresence>
       </WorkspaceLayout>
     );
   };
 
+  const routeLoadingFallback = (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[40vh] items-center justify-center px-4 py-12"
+    >
+      <div className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#13131A] px-5 py-3 text-sm text-zinc-300">
+        <Loader2 className="h-4 w-4 animate-spin text-violet-400" aria-hidden="true" />
+        <span>Loading view...</span>
+      </div>
+    </div>
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      {renderContent()}
+      <InteractiveCursor />
+      <Suspense fallback={routeLoadingFallback}>{renderContent()}</Suspense>
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </MotionConfig>
   );

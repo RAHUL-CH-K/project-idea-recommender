@@ -1,10 +1,14 @@
-import type { ActivityItem, ActivityType } from '../types/index.ts';
+import type { ActivityItem, ActivityType, ProjectTaskItem } from '../types/index.ts';
 
 export interface UserWorkspaceState {
   savedProjectIds: string[];
   completedMilestoneMap: Record<string, string[]>;
   invitedTeammateIds: string[];
   activity: ActivityItem[];
+  projectNotes?: Record<string, string>;
+  projectTasks?: Record<string, ProjectTaskItem[]>;
+  projectCollections?: Record<string, string>;
+  recentProjectIds?: string[];
 }
 
 const STORAGE_PREFIX = 'pir_supabase_workspace_v1_';
@@ -15,6 +19,10 @@ function createEmptyWorkspaceState(): UserWorkspaceState {
     completedMilestoneMap: {},
     invitedTeammateIds: [],
     activity: [],
+    projectNotes: {},
+    projectTasks: {},
+    projectCollections: {},
+    recentProjectIds: [],
   };
 }
 
@@ -40,6 +48,23 @@ export function loadUserWorkspaceState(userId: string): UserWorkspaceState {
         ? parsed.invitedTeammateIds.filter((id): id is string => typeof id === 'string')
         : [],
       activity: Array.isArray(parsed.activity) ? parsed.activity.slice(0, 25) : [],
+      projectNotes:
+        parsed.projectNotes && typeof parsed.projectNotes === 'object'
+          ? parsed.projectNotes
+          : {},
+      projectTasks:
+        parsed.projectTasks && typeof parsed.projectTasks === 'object'
+          ? parsed.projectTasks
+          : {},
+      projectCollections:
+        parsed.projectCollections && typeof parsed.projectCollections === 'object'
+          ? parsed.projectCollections
+          : {},
+      recentProjectIds: Array.isArray(parsed.recentProjectIds)
+        ? parsed.recentProjectIds
+            .filter((id): id is string => typeof id === 'string')
+            .slice(0, 6)
+        : [],
     };
   } catch {
     return createEmptyWorkspaceState();

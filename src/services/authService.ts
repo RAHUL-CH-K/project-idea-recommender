@@ -253,6 +253,21 @@ export async function loginWithGoogle(): Promise<void> {
   }
 }
 
+export async function sendPasswordResetEmail(email: string): Promise<void> {
+  const supabase = getSupabaseClient();
+  const redirectTo =
+    typeof window !== 'undefined' ? window.location.origin : undefined;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(
+    email.trim().toLowerCase(),
+    { redirectTo },
+  );
+
+  if (error) {
+    throw new Error(formatSupabaseAuthError(error));
+  }
+}
+
 export async function logoutUser(): Promise<void> {
   if (!isSupabaseConfigured) return;
   const supabase = getSupabaseClient();

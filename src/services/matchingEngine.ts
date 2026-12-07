@@ -3,6 +3,7 @@ import type {
   AcademicYear,
   ComplementaryTeammate,
   DifficultyLevel,
+  DiscoveryTag,
   MissingSkillInsight,
   ProjectIdea,
   ProjectRecommendation,
@@ -237,11 +238,34 @@ export function computeProjectRecommendation(
       ? `${reasonParts.join('; ')}.`
       : 'Evaluated against your academic year, domain, and technical preferences.';
 
+  const coreMissingCount = missingSkills.filter((m) => m.priority === 'Core').length;
+  const discoveryTags: DiscoveryTag[] = [];
+  if (student.skills.length > 0 && coreMissingCount === 0 && isSuitableLevel) {
+    discoveryTags.push('ready_now');
+  }
+  if (missingSkills.length >= 1 && missingSkills.length <= 3 && totalPrepHours <= 36) {
+    discoveryTags.push('growth_stretch');
+  }
+  if (project.difficulty === 'Beginner') {
+    discoveryTags.push('beginner_friendly');
+  }
+  if (
+    (project.difficulty === 'Intermediate' || project.difficulty === 'Advanced') &&
+    project.estimatedWeeks >= 8 &&
+    project.technologies.length >= 4
+  ) {
+    discoveryTags.push('portfolio_worthy');
+  }
+  if (missingSkills.length > 0 && recommendedTechnologies.length > 0) {
+    discoveryTags.push('skill_unlock');
+  }
+
   return {
     ...project,
     matchScore,
     isDemoCalculation: false,
     isSuitableLevel,
+    discoveryTags,
     matchReason,
     matchedSkills,
     missingSkills,
@@ -361,7 +385,7 @@ export function computeComplementaryTeammates(
       return {
         ...peer,
         complementaryScore,
-        isDemoCalculation: true as const,
+        isDemoCalculation: false,
         coveredGapSkills:
           directProjectGapHits.length > 0
             ? directProjectGapHits

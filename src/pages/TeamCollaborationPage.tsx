@@ -162,19 +162,19 @@ export function TeamCollaborationPage({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#1E2B45] pb-6 md:flex-row md:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 md:flex-row md:items-end">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Team Collaboration
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
+          <p className="mt-1.5 max-w-2xl text-sm text-zinc-400">
             Find undergraduate peers with complementary technical strengths.
-            Complementarity percentages use a transparent DEMO calculation based on
+            Complementarity percentages use a transparent calculation based on
             missing skills from your saved and top-ranked projects.
           </p>
         </div>
 
-        <p className="font-mono text-xs tabular-nums text-slate-400 whitespace-nowrap">
+        <p className="font-mono text-xs tabular-nums text-zinc-400 whitespace-nowrap">
           {teams.length} {teams.length === 1 ? 'team' : 'teams'} ·{' '}
           {teammates.filter((t) => t.inviteStatus === 'sent').length} active requests ·{' '}
           {teammates.length} peers
@@ -182,14 +182,14 @@ export function TeamCollaborationPage({
       </div>
 
       {/* Supabase Project Teams & Membership */}
-      <section aria-label="Project teams" className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#1E2B45] pb-4 sm:flex-row sm:items-center">
+      <section aria-label="Project teams" className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-white">
-              <Users className="h-4 w-4 text-blue-400" aria-hidden="true" />
+              <Users className="h-4 w-4 text-violet-400" aria-hidden="true" />
               <span>Project Teams</span>
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-zinc-400">
               Create or join project teams persisted in Supabase (<code className="font-mono">teams</code> &amp;{' '}
               <code className="font-mono">team_members</code>).
             </p>
@@ -201,7 +201,7 @@ export function TeamCollaborationPage({
                 setShowCreateForm((prev) => !prev);
                 setTeamError(null);
               }}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 whitespace-nowrap sm:self-auto"
+              className="inline-flex items-center gap-1.5 self-start rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black transition-colors hover:bg-zinc-200 whitespace-nowrap sm:self-auto"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{showCreateForm ? 'Cancel' : 'Create Project Team'}</span>
@@ -210,7 +210,7 @@ export function TeamCollaborationPage({
         </div>
 
         {showCreateForm && (
-          <form onSubmit={handleCreateSubmit} className="mt-5 space-y-4 border-b border-[#1E2B45] pb-6">
+          <form onSubmit={handleCreateSubmit} className="mt-5 space-y-4 border-b border-white/[0.08] pb-6">
             {teamError && (
               <div
                 role="alert"
@@ -221,7 +221,7 @@ export function TeamCollaborationPage({
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label htmlFor="team-name-input" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="team-name-input" className="block text-xs font-medium text-zinc-300">
                   Team Name
                 </label>
                 <input
@@ -231,18 +231,18 @@ export function TeamCollaborationPage({
                   value={newTeamName}
                   onChange={(e) => setNewTeamName(e.target.value)}
                   placeholder="e.g., Campus AI Builders"
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2 text-sm text-white placeholder:text-zinc-500"
                 />
               </div>
               <div>
-                <label htmlFor="team-project-select" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="team-project-select" className="block text-xs font-medium text-zinc-300">
                   Target Project (Optional)
                 </label>
                 <select
                   id="team-project-select"
                   value={newTeamProjectId}
                   onChange={(e) => setNewTeamProjectId(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2 text-sm text-white"
                 >
                   <option value="">General / Undecided Project</option>
                   {projects.map((proj) => (
@@ -254,7 +254,7 @@ export function TeamCollaborationPage({
               </div>
             </div>
             <div>
-              <label htmlFor="team-desc-input" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="team-desc-input" className="block text-xs font-medium text-zinc-300">
                 Team Goals &amp; Needed Roles
               </label>
               <textarea
@@ -263,23 +263,23 @@ export function TeamCollaborationPage({
                 value={newTeamDescription}
                 onChange={(e) => setNewTeamDescription(e.target.value)}
                 placeholder="Describe your semester goal and which skills or roles you are looking for..."
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2 text-sm text-white placeholder:text-zinc-500"
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300">
+              <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
                 <input
                   type="checkbox"
                   checked={newTeamIsOpen}
                   onChange={(e) => setNewTeamIsOpen(e.target.checked)}
-                  className="rounded border-[#243452] bg-[#0B1221]"
+                  className="rounded border-white/20 bg-[#0B0B10]"
                 />
                 <span>Open for other students to join</span>
               </label>
               <button
                 type="submit"
                 disabled={isCreatingTeam}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black transition-colors hover:bg-zinc-200 disabled:opacity-60"
               >
                 {isCreatingTeam && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 <span>{isCreatingTeam ? 'Creating Team...' : 'Save Team'}</span>
@@ -289,7 +289,7 @@ export function TeamCollaborationPage({
         )}
 
         {teams.length === 0 ? (
-          <p className="mt-5 text-xs text-slate-400">
+          <p className="mt-5 text-xs text-zinc-400">
             No teams created yet. Create a team above to link a project and track members.
           </p>
         ) : (
@@ -303,7 +303,7 @@ export function TeamCollaborationPage({
               return (
                 <article
                   key={team.id}
-                  className="flex flex-col justify-between rounded-lg border border-[#1E2B45] bg-[#0B1221] p-4"
+                  className="flex flex-col justify-between rounded-lg border border-white/[0.08] bg-[#0B0B10] p-4"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
@@ -313,37 +313,37 @@ export function TeamCollaborationPage({
                       <span
                         className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                           team.isOpen
-                            ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-slate-800 text-slate-300'
+                            ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                            : 'bg-zinc-800 text-zinc-300'
                         }`}
                       >
                         {team.isOpen ? 'Open' : 'Closed'}
                       </span>
                     </div>
                     {team.projectTitle && (
-                      <p className="mt-1 text-xs font-medium text-blue-300">
+                      <p className="mt-1 text-xs font-medium text-violet-300">
                         Project: {team.projectTitle}
                       </p>
                     )}
                     {team.description && (
-                      <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                      <p className="mt-2 text-xs leading-relaxed text-zinc-300">
                         {team.description}
                       </p>
                     )}
-                    <p className="mt-3 font-mono text-[11px] text-slate-400">
+                    <p className="mt-3 font-mono text-[11px] text-zinc-400">
                       {team.members.length} {team.members.length === 1 ? 'member' : 'members'}
                       {isMember && myMember ? ` · Your role: ${myMember.role}` : ''}
                     </p>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-[#1E2B45] pt-3">
+                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-white/[0.08] pt-3">
                     {isMember ? (
                       !isCreator && onLeaveTeam ? (
                         <button
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmLeaveTeam(team)}
-                          className="rounded-lg border border-[#243452] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-red-400/50 hover:text-red-200 disabled:opacity-60"
+                          className="rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-red-400/50 hover:text-red-200 disabled:opacity-60"
                         >
                           {isBusy ? 'Updating...' : 'Leave Team'}
                         </button>
@@ -359,7 +359,7 @@ export function TeamCollaborationPage({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onJoinTeam(team.id)}
-                          className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60"
+                          className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-zinc-200 disabled:opacity-60"
                         >
                           {isBusy ? 'Joining...' : 'Join Team'}
                         </button>
@@ -377,12 +377,12 @@ export function TeamCollaborationPage({
       {incomingPendingInvitations.length > 0 && (
         <section
           aria-label="Incoming collaboration invitations"
-          className="rounded-xl border border-indigo-500/35 bg-[#11192B] p-6"
+          className="rounded-xl border border-violet-500/35 bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]"
         >
           <h2 className="font-display text-lg font-semibold text-white">
             Incoming Collaboration Invitations ({incomingPendingInvitations.length})
           </h2>
-          <div className="mt-4 divide-y divide-[#1E2B45]">
+          <div className="mt-4 divide-y divide-white/[0.06]">
             {incomingPendingInvitations.map((inv) => {
               const sender = teammates.find((t) => t.id === inv.senderId);
               const isBusy = pendingInvitationId === inv.id;
@@ -395,7 +395,7 @@ export function TeamCollaborationPage({
                     <p className="text-sm font-medium text-white">
                       {sender?.name ?? `Student ${inv.senderId.slice(0, 8)}`}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-zinc-400">
                       {sender ? `${sender.university} · ${sender.preferredDomain}` : 'Pending collaboration request'}
                     </p>
                   </div>
@@ -405,7 +405,7 @@ export function TeamCollaborationPage({
                         type="button"
                         disabled={isBusy}
                         onClick={() => onAcceptInvitation(inv.id)}
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+                        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-black hover:bg-emerald-400 disabled:opacity-60"
                       >
                         Accept
                       </button>
@@ -415,7 +415,7 @@ export function TeamCollaborationPage({
                         type="button"
                         disabled={isBusy}
                         onClick={() => onDeclineInvitation(inv.id)}
-                        className="rounded-lg border border-[#243452] px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white disabled:opacity-60"
+                        className="rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white disabled:opacity-60"
                       >
                         Decline
                       </button>
@@ -434,8 +434,8 @@ export function TeamCollaborationPage({
           <h2 className="font-display text-lg font-semibold text-white">
             Suggested Complementary Team Members
           </h2>
-          <p className="text-xs text-slate-400">
-            DEMO Ranking · Prioritizes peers covering skills you do not list yet
+          <p className="text-xs text-zinc-400">
+            Prioritizes peers covering skills you do not list yet
           </p>
         </div>
 
@@ -447,7 +447,7 @@ export function TeamCollaborationPage({
             return (
               <article
                 key={peer.id}
-                className="flex flex-col justify-between rounded-xl border border-[#1E2B45] bg-[#11192B] p-6"
+                className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -457,33 +457,33 @@ export function TeamCollaborationPage({
                         <h3 className="truncate font-display text-base font-semibold text-white">
                           {peer.name}
                         </h3>
-                        <p className="truncate text-xs text-slate-400">
+                        <p className="truncate text-xs text-zinc-400">
                           {peer.university}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
-                      <p className="font-mono text-lg font-bold tabular-nums text-indigo-300">
+                      <p className="font-mono text-lg font-bold tabular-nums text-violet-300">
                         {peer.complementaryScore}%
                       </p>
-                      <p className="text-[11px] text-slate-400">DEMO Fit</p>
+                      <p className="text-[11px] text-zinc-400">Skill Fit</p>
                     </div>
                   </div>
 
-                  <p className="mt-3 text-xs text-slate-400">
+                  <p className="mt-3 text-xs text-zinc-400">
                     {peer.academicYear} · {peer.department}
                   </p>
 
-                  <p className="mt-3 text-xs leading-relaxed text-slate-300">
+                  <p className="mt-3 text-xs leading-relaxed text-zinc-300">
                     {peer.bio}
                   </p>
 
-                  <div className="mt-4 border-t border-[#1E2B45] pt-3.5">
-                    <p className="text-[11px] font-semibold text-indigo-300">
+                  <div className="mt-4 border-t border-white/[0.08] pt-3.5">
+                    <p className="text-[11px] font-semibold text-violet-300">
                       Complementary Skills Brought
                     </p>
-                    <p className="mt-1 font-mono text-xs text-slate-200">
+                    <p className="mt-1 font-mono text-xs text-zinc-200">
                       {peer.coveredGapSkills.length > 0
                         ? peer.coveredGapSkills.join(' · ')
                         : peer.skills.slice(0, 4).join(' · ')}
@@ -497,8 +497,8 @@ export function TeamCollaborationPage({
                   onClick={() => onToggleInvite(peer.id, isInvited)}
                   className={`mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                     isInvited
-                      ? 'border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/50'
-                      : 'bg-blue-600 text-white hover:bg-blue-500'
+                      ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                      : 'bg-white text-black hover:bg-zinc-200'
                   }`}
                 >
                   {isInvited ? (
@@ -518,11 +518,11 @@ export function TeamCollaborationPage({
 
       {/* Find Teammates Directory */}
       <section aria-label="Find teammates directory" className="space-y-5">
-        <div className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-5 space-y-4">
+        <div className="rounded-xl border border-white/[0.08] bg-[#13131A] p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] space-y-4">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
                 aria-hidden="true"
               />
               <input
@@ -531,7 +531,7 @@ export function TeamCollaborationPage({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search teammates by name, skill (e.g., PyTorch, ESP32), university, or interest..."
                 aria-label="Search student teammates"
-                className="w-full rounded-lg border border-[#243452] bg-[#0B1221] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="saas-input w-full py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-zinc-500"
               />
             </div>
 
@@ -541,8 +541,8 @@ export function TeamCollaborationPage({
               aria-pressed={invitedOnly}
               className={`rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 invitedOnly
-                  ? 'border-emerald-500/40 bg-emerald-950/35 text-emerald-300'
-                  : 'border-[#243452] bg-[#0B1221] text-slate-300 hover:text-white'
+                  ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300'
+                  : 'border-white/[0.1] bg-[#0B0B10] text-zinc-300 hover:text-white'
               }`}
             >
               {invitedOnly ? 'Showing Invited Only' : 'Invited Only'}
@@ -551,7 +551,7 @@ export function TeamCollaborationPage({
 
           {/* Active Missing-Skill Filter from Project Details */}
           {initialSkillFilter.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-500/35 bg-indigo-950/30 px-4 py-2.5 text-xs text-indigo-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-500/35 bg-violet-500/10 px-4 py-2.5 text-xs text-violet-200">
               <span>
                 Filtering peers who cover project skill gaps:{' '}
                 <strong className="font-mono text-white">
@@ -561,7 +561,7 @@ export function TeamCollaborationPage({
               <button
                 type="button"
                 onClick={onClearInitialSkillFilter}
-                className="inline-flex items-center gap-1 font-medium text-indigo-200 hover:text-white"
+                className="inline-flex items-center gap-1 font-medium text-violet-200 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Clear Skill Filter</span>
@@ -570,14 +570,14 @@ export function TeamCollaborationPage({
           )}
 
           {/* Domain Filter Bar */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[#1E2B45] pt-4">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-white/[0.08] pt-4">
             <button
               type="button"
               onClick={() => setDomainFilter('All')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 domainFilter === 'All'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#0B1221] text-slate-300 hover:bg-[#162038] hover:text-white'
+                  ? 'border border-violet-500/35 bg-violet-500/15 text-white'
+                  : 'bg-[#0B0B10] text-zinc-400 hover:bg-[#191922] hover:text-white'
               }`}
             >
               All Domains
@@ -589,8 +589,8 @@ export function TeamCollaborationPage({
                 onClick={() => setDomainFilter(domain)}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                   domainFilter === domain
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-[#0B1221] text-slate-300 hover:bg-[#162038] hover:text-white'
+                    ? 'border border-violet-500/35 bg-violet-500/15 text-white'
+                    : 'bg-[#0B0B10] text-zinc-400 hover:bg-[#191922] hover:text-white'
                 }`}
               >
                 {domain}
@@ -601,24 +601,24 @@ export function TeamCollaborationPage({
 
         {/* Peer Directory Results */}
         {filteredTeammates.length === 0 ? (
-          <div className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-10 text-center">
+          <div className="rounded-xl border border-white/[0.08] bg-[#13131A] p-10 text-center">
             <p className="font-display text-lg font-semibold text-white">
               No student profiles match your current search
             </p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
               Clear active skill or domain filters to view all available undergraduate
               collaborators.
             </p>
             <button
               type="button"
               onClick={resetAllFilters}
-              className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
+              className="mt-5 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-black transition-colors hover:bg-zinc-200"
             >
               Reset Teammate Filters
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-[#1E2B45] rounded-xl border border-[#1E2B45] bg-[#11192B]">
+          <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#13131A]">
             {filteredTeammates.map((peer) => {
               const isInvited = peer.inviteStatus === 'sent';
               const isBusy = pendingTeammateId === peer.id;
@@ -626,7 +626,7 @@ export function TeamCollaborationPage({
               return (
                 <article
                   key={peer.id}
-                  className="p-6 transition-colors hover:bg-[#141E33]"
+                  className="p-6 transition-colors hover:bg-[#191922]/60"
                 >
                   <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start">
                     <div className="flex items-start gap-4 min-w-0 flex-1">
@@ -636,28 +636,28 @@ export function TeamCollaborationPage({
                           <h3 className="font-display text-lg font-semibold text-white">
                             {peer.name}
                           </h3>
-                          <span className="text-xs font-medium text-blue-300">
+                          <span className="text-xs font-medium text-violet-300">
                             {peer.preferredDomain}
                           </span>
-                          <span className="text-xs text-slate-500" aria-hidden="true">
+                          <span className="text-xs text-zinc-500" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-zinc-400">
                             {peer.university} ({peer.academicYear})
                           </span>
                         </div>
 
-                        <p className="mt-0.5 text-xs text-slate-400">
+                        <p className="mt-0.5 text-xs text-zinc-400">
                           {peer.department} · {peer.availability}
                         </p>
 
-                        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300">
+                        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-zinc-300">
                           {peer.bio}
                         </p>
 
-                        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#1E2B45] pt-3.5 sm:grid-cols-2">
+                        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/[0.08] pt-3.5 sm:grid-cols-2">
                           <div>
-                            <p className="text-[11px] font-semibold text-slate-400">
+                            <p className="text-[11px] font-semibold text-zinc-400">
                               Technical Skills
                             </p>
                             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
@@ -670,14 +670,14 @@ export function TeamCollaborationPage({
                                     key={skill}
                                     className={`inline-flex items-center gap-1 ${
                                       isComplementary
-                                        ? 'text-indigo-300 font-medium'
-                                        : 'text-slate-300'
+                                        ? 'font-medium text-violet-300'
+                                        : 'text-zinc-300'
                                     }`}
                                   >
                                     {isComplementary ? (
                                       <span aria-hidden="true">+</span>
                                     ) : (
-                                      <Check className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                                      <Check className="h-3 w-3 text-zinc-500" aria-hidden="true" />
                                     )}
                                     <span>{skill}</span>
                                     <span className="sr-only">
@@ -692,10 +692,10 @@ export function TeamCollaborationPage({
                           </div>
 
                           <div>
-                            <p className="text-[11px] font-semibold text-slate-400">
+                            <p className="text-[11px] font-semibold text-zinc-400">
                               Academic Interests
                             </p>
-                            <p className="mt-1.5 text-xs text-slate-300">
+                            <p className="mt-1.5 text-xs text-zinc-300">
                               {peer.interests.join(' · ')}
                             </p>
                           </div>
@@ -703,13 +703,13 @@ export function TeamCollaborationPage({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#1E2B45] pt-4 lg:flex-col lg:items-end lg:border-t-0 lg:pt-0">
+                    <div className="flex shrink-0 items-center justify-between gap-4 border-t border-white/[0.08] pt-4 lg:flex-col lg:items-end lg:border-t-0 lg:pt-0">
                       <div className="text-left lg:text-right">
-                        <p className="font-mono text-xl font-bold tabular-nums text-indigo-300">
+                        <p className="font-mono text-xl font-bold tabular-nums text-violet-300">
                           {peer.complementaryScore}%
                         </p>
-                        <p className="text-[11px] text-slate-400">
-                          DEMO Complementarity
+                        <p className="text-[11px] text-zinc-400">
+                          Skill Complementarity
                         </p>
                       </div>
 
@@ -719,8 +719,8 @@ export function TeamCollaborationPage({
                         onClick={() => onToggleInvite(peer.id, isInvited)}
                         className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                           isInvited
-                            ? 'border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-950/50'
-                            : 'bg-blue-600 text-white hover:bg-blue-500'
+                            ? 'border border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                            : 'bg-white text-black hover:bg-zinc-200'
                         }`}
                       >
                         {isInvited ? (

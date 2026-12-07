@@ -29,6 +29,8 @@ export const PROJECT_DOMAINS: ProjectDomain[] = [
   'Data Science',
   'Mobile Development',
   'Cloud & Systems',
+  'Research',
+  'Education',
 ];
 
 export const SUGGESTED_SKILLS: string[] = [

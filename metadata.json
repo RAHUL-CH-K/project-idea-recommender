@@ -1,6 +1,6 @@
 {
   "name": "Project Idea Recommender",
-  "description": "An academic project discovery platform helping undergraduate students match their skills to capstone ideas with transparent DEMO scoring, skill gap analysis, phased roadmaps, and teammate matching.",
+  "description": "An academic project discovery platform helping undergraduate students match their skills to capstone ideas with transparent weighted scoring, skill gap analysis, phased roadmaps, and teammate matching.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

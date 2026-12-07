@@ -10,18 +10,43 @@ interface RateLimitBucket {
 const aiRateBuckets = new Map<string, RateLimitBucket>();
 const AI_RATE_WINDOW_MS = 60_000;
 const AI_RATE_MAX_REQUESTS = 20;
+const AI_RATE_MAX_BUCKETS = 5_000;
 
-function checkAiRateLimit(key: string): boolean {
+function pruneExpiredRateBuckets(now: number): void {
+  if (aiRateBuckets.size < AI_RATE_MAX_BUCKETS) return;
+  for (const [bucketKey, bucket] of aiRateBuckets.entries()) {
+    if (now >= bucket.resetAt) {
+      aiRateBuckets.delete(bucketKey);
+    }
+  }
+}
+
+function checkAiRateLimit(
+  key: string,
+  res: Response,
+): boolean {
   const now = Date.now();
+  pruneExpiredRateBuckets(now);
   const bucket = aiRateBuckets.get(key);
   if (!bucket || now >= bucket.resetAt) {
     aiRateBuckets.set(key, { count: 1, resetAt: now + AI_RATE_WINDOW_MS });
+    res.setHeader('X-RateLimit-Limit', String(AI_RATE_MAX_REQUESTS));
+    res.setHeader('X-RateLimit-Remaining', String(AI_RATE_MAX_REQUESTS - 1));
     return true;
   }
   if (bucket.count >= AI_RATE_MAX_REQUESTS) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    res.setHeader('X-RateLimit-Limit', String(AI_RATE_MAX_REQUESTS));
+    res.setHeader('X-RateLimit-Remaining', '0');
+    res.setHeader('Retry-After', String(retryAfterSeconds));
     return false;
   }
   bucket.count += 1;
+  res.setHeader('X-RateLimit-Limit', String(AI_RATE_MAX_REQUESTS));
+  res.setHeader(
+    'X-RateLimit-Remaining',
+    String(Math.max(0, AI_RATE_MAX_REQUESTS - bucket.count)),
+  );
   return true;
 }
 
@@ -180,6 +205,14 @@ function getConfiguredGeminiCredentials(res: Response): {
 export function createProductionApiRouter(runtimeLabel: string): Router {
   const api = express.Router();
 
+  api.use((_req: Request, res: Response, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
   // Health check endpoint
   api.get('/health', (_req: Request, res: Response) => {
     const geminiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
@@ -226,7 +259,7 @@ export function createProductionApiRouter(runtimeLabel: string): Router {
     const userId = await verifySupabaseSessionFromHeader(req, res);
     if (!userId) return;
 
-    if (!checkAiRateLimit(`guidance:${userId}`)) {
+    if (!checkAiRateLimit(`guidance:${userId}`, res)) {
       res.status(429).json({
         detail: 'Too many AI guidance requests. Please wait a minute and try again.',
       });
@@ -406,7 +439,7 @@ export function createProductionApiRouter(runtimeLabel: string): Router {
     const userId = await verifySupabaseSessionFromHeader(req, res);
     if (!userId) return;
 
-    if (!checkAiRateLimit(`uniqueness:${userId}`)) {
+    if (!checkAiRateLimit(`uniqueness:${userId}`, res)) {
       res.status(429).json({
         detail: 'Too many AI uniqueness requests. Please wait a minute and try again.',
       });
@@ -448,8 +481,9 @@ export function createProductionApiRouter(runtimeLabel: string): Router {
         : 'None';
 
       const prompt = [
-        'You are an academic project reviewer evaluating originality against an existing project catalog.',
+        'You are an academic project reviewer evaluating an undergraduate project idea against an existing project catalog.',
         'Do NOT invent or recalculate similarity percentages—use only the deterministic scores provided.',
+        'Note that originality assessments are AI estimates based on the provided description and catalog overlap, not definitive proof of uniqueness.',
         '',
         `Submitted Idea:`,
         `- Title: ${String(submission.title).slice(0, 200)}`,
@@ -466,6 +500,12 @@ export function createProductionApiRouter(runtimeLabel: string): Router {
         'Return ONLY valid JSON matching this schema:',
         '{',
         '  "overlapExplanation": "2-3 sentence explanation of why the idea overlaps or stands apart from existing catalog projects",',
+        '  "feasibility": "1-2 sentence assessment of technical feasibility within a semester timeline",',
+        '  "complexity": "Beginner | Intermediate | Advanced — with 1 short sentence explaining scope",',
+        '  "learningValue": "1-2 sentences on core engineering skills and concepts the student will gain",',
+        '  "originalityPotential": "1-2 sentence estimate of novelty potential (clearly framed as an estimate)",',
+        '  "practicalUsefulness": "1-2 sentences on real-world or academic utility",',
+        '  "recommendedTechnologies": ["3-6 concrete technologies/libraries suited to build this"],',
         '  "differentiators": ["3 concrete technical or domain differentiators the student can highlight"],',
         '  "originalityImprovements": ["3 actionable improvements to make the project more novel and defensible"]',
         '}',
@@ -489,6 +529,16 @@ export function createProductionApiRouter(runtimeLabel: string): Router {
       res.json({
         overlapExplanation:
           typeof parsed.overlapExplanation === 'string' ? parsed.overlapExplanation : '',
+        feasibility: typeof parsed.feasibility === 'string' ? parsed.feasibility : '',
+        complexity: typeof parsed.complexity === 'string' ? parsed.complexity : '',
+        learningValue: typeof parsed.learningValue === 'string' ? parsed.learningValue : '',
+        originalityPotential:
+          typeof parsed.originalityPotential === 'string' ? parsed.originalityPotential : '',
+        practicalUsefulness:
+          typeof parsed.practicalUsefulness === 'string' ? parsed.practicalUsefulness : '',
+        recommendedTechnologies: Array.isArray(parsed.recommendedTechnologies)
+          ? parsed.recommendedTechnologies.filter((x): x is string => typeof x === 'string')
+          : [],
         differentiators: Array.isArray(parsed.differentiators)
           ? parsed.differentiators
           : [],

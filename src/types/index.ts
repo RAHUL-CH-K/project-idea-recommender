@@ -281,6 +281,12 @@ export interface AiUniquenessInsights {
   overlapExplanation: string;
   differentiators: string[];
   originalityImprovements: string[];
+  feasibility?: string;
+  complexity?: string;
+  learningValue?: string;
+  originalityPotential?: string;
+  practicalUsefulness?: string;
+  recommendedTechnologies?: string[];
   modelUsed: string;
   generatedAt: string;
 }
@@ -319,10 +325,24 @@ export interface MatchScoreBreakdown {
   formulaLabel: string;
 }
 
+export type DiscoveryTag =
+  | 'ready_now'
+  | 'growth_stretch'
+  | 'portfolio_worthy'
+  | 'beginner_friendly'
+  | 'skill_unlock';
+
+export interface ProjectTaskItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 export interface ProjectRecommendation extends ProjectIdea {
   matchScore: number;
   isDemoCalculation?: boolean;
   isSuitableLevel: boolean;
+  discoveryTags: DiscoveryTag[];
   matchReason: string;
   matchedSkills: string[];
   missingSkills: MissingSkillInsight[];
@@ -349,7 +369,7 @@ export interface TeammateProfile {
 
 export interface ComplementaryTeammate extends TeammateProfile {
   complementaryScore: number;
-  isDemoCalculation: true;
+  isDemoCalculation?: boolean;
   coveredGapSkills: string[];
   sharedInterests: string[];
   inviteStatus: 'none' | 'sent';

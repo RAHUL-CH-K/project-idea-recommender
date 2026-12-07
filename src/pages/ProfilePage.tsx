@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Plus, Save, X } from 'lucide-react';
+import {
+  SegmentedTabs,
+  SelectableChip,
+  SpringToggle,
+} from '../components/SelectionControls.tsx';
 import {
   ACADEMIC_YEARS,
   DIFFICULTY_LEVELS,
@@ -64,21 +69,6 @@ export function ProfilePage({
   const [newInterest, setNewInterest] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    setName(student.name);
-    setEmail(student.email);
-    setUniversity(student.university);
-    setAcademicYear(student.academicYear);
-    setDepartment(student.department);
-    setPreferredDomain(student.preferredDomain);
-    setDifficultyPreference(student.difficultyPreference);
-    setOpenToCollaboration(Boolean(student.openToCollaboration));
-    setBio(student.bio);
-    setSkills(student.skills);
-    setSkillProficiencies(student.skillProficiencies ?? {});
-    setInterests(student.interests);
-  }, [student]);
 
   const addSkill = (raw: string, proficiency: SkillProficiency = newSkillProficiency) => {
     const cleaned = raw.trim();
@@ -190,18 +180,18 @@ export function ProfilePage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#1E2B45] pb-6 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] pb-6 sm:flex-row sm:items-end">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Student Profile
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
+          <p className="mt-1.5 max-w-2xl text-sm text-zinc-400">
             Configure your academic background, technical skills, and preferred domain.
             Saving updates Supabase and immediately recalculates all personalized
             project match scores.
           </p>
         </div>
-        <p className="font-mono text-xs tabular-nums text-slate-400 whitespace-nowrap">
+        <p className="font-mono text-xs tabular-nums text-zinc-400 whitespace-nowrap">
           {skills.length} skills · {interests.length} interests
         </p>
       </div>
@@ -217,17 +207,17 @@ export function ProfilePage({
 
       <form onSubmit={handleSubmit} noValidate className="space-y-8">
         {/* Section 1: Identity & Academic Context */}
-        <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-7">
+        <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-7">
           <h2 className="font-display text-lg font-semibold text-white">
             01. Academic Identity
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-zinc-400">
             Used across your workspace dashboard and shared with teammates when sending invites.
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <label htmlFor="profile-name" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="profile-name" className="block text-xs font-medium text-zinc-300">
                 Full Name
               </label>
               <input
@@ -236,12 +226,12 @@ export function ProfilePage({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
             <div>
-              <label htmlFor="profile-email" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="profile-email" className="block text-xs font-medium text-zinc-300">
                 University Email
               </label>
               <input
@@ -250,14 +240,14 @@ export function ProfilePage({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
             <div>
               <label
                 htmlFor="profile-university"
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-zinc-300"
               >
                 University
               </label>
@@ -267,7 +257,7 @@ export function ProfilePage({
                 required
                 value={university}
                 onChange={(e) => setUniversity(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
               />
             </div>
 
@@ -275,7 +265,7 @@ export function ProfilePage({
               <div>
                 <label
                   htmlFor="profile-year"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-zinc-300"
                 >
                   Academic Year
                 </label>
@@ -283,7 +273,7 @@ export function ProfilePage({
                   id="profile-year"
                   value={academicYear}
                   onChange={(e) => setAcademicYear(e.target.value as AcademicYear | '')}
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
                 >
                   <option value="">Select academic year</option>
                   {ACADEMIC_YEARS.map((yr) => (
@@ -297,7 +287,7 @@ export function ProfilePage({
               <div>
                 <label
                   htmlFor="profile-department"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-zinc-300"
                 >
                   Department
                 </label>
@@ -307,13 +297,13 @@ export function ProfilePage({
                   required
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                  className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
             </div>
 
             <div className="md:col-span-2">
-              <label htmlFor="profile-bio" className="block text-xs font-medium text-slate-300">
+              <label htmlFor="profile-bio" className="block text-xs font-medium text-zinc-300">
                 Short Bio &amp; Capstone Goals
               </label>
               <textarea
@@ -322,18 +312,18 @@ export function ProfilePage({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Describe your coursework focus, target semester timeline, or project goals..."
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500"
               />
             </div>
           </div>
         </section>
 
         {/* Section 2: Project Scope Preferences */}
-        <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-7">
+        <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-7">
           <h2 className="font-display text-lg font-semibold text-white">
             02. Project Domain &amp; Difficulty Preference
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-zinc-400">
             Weighted inside the recommendation engine (15% domain fit, 10% difficulty fit, 10% academic year fit).
           </p>
 
@@ -341,7 +331,7 @@ export function ProfilePage({
             <div>
               <label
                 htmlFor="profile-domain"
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-zinc-300"
               >
                 Preferred Project Domain
               </label>
@@ -349,7 +339,7 @@ export function ProfilePage({
                 id="profile-domain"
                 value={preferredDomain}
                 onChange={(e) => setPreferredDomain(e.target.value as ProjectDomain | '')}
-                className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                className="saas-input mt-1.5 w-full px-3.5 py-2.5 text-sm text-white"
               >
                 <option value="">Select preferred domain</option>
                 {PROJECT_DOMAINS.map((domain) => (
@@ -361,35 +351,31 @@ export function ProfilePage({
             </div>
 
             <div>
-              <span className="block text-xs font-medium text-slate-300">
+              <span className="block text-xs font-medium text-zinc-300">
                 Difficulty Preference
               </span>
-              <div className="mt-1.5 grid grid-cols-3 gap-1.5 rounded-lg border border-[#243452] bg-[#0B1221] p-1">
-                {DIFFICULTY_LEVELS.map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => setDifficultyPreference(level)}
-                    className={`rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                      difficultyPreference === level
-                        ? 'bg-blue-600 text-white'
-                        : 'text-slate-300 hover:bg-[#162038] hover:text-white'
-                    }`}
-                  >
-                    {level}
-                  </button>
-                ))}
+              <div className="mt-1.5">
+                <SegmentedTabs
+                  ariaLabel="Difficulty preference"
+                  layoutId="profile-difficulty-tabs"
+                  value={(difficultyPreference || 'Intermediate') as DifficultyLevel}
+                  onChange={(next) => setDifficultyPreference(next)}
+                  options={DIFFICULTY_LEVELS.map((level) => ({
+                    value: level,
+                    label: level,
+                  }))}
+                />
               </div>
             </div>
           </div>
         </section>
 
         {/* Section 3: Technical Skills & Interests */}
-        <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-7">
+        <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-7">
           <h2 className="font-display text-lg font-semibold text-white">
             03. Technical Skills &amp; Academic Interests
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-zinc-400">
             Skills account for 40% of each project&apos;s match score and drive Skill Gap Analysis.
           </p>
 
@@ -398,7 +384,7 @@ export function ProfilePage({
             <div>
               <label
                 htmlFor="skill-input"
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-zinc-300"
               >
                 Technical Skills ({skills.length})
               </label>
@@ -420,7 +406,7 @@ export function ProfilePage({
                       ? `Search ${skillsCatalog.length} Supabase skills or type...`
                       : 'Add a skill (e.g., PyTorch, Docker, ESP32)'
                   }
-                  className="min-w-[180px] flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input min-w-[180px] flex-1 px-3.5 py-2 text-sm text-white placeholder:text-zinc-500"
                 />
                 <datalist id="supabase-skills-list">
                   {catalogSkillNames.map((skillName) => (
@@ -433,7 +419,7 @@ export function ProfilePage({
                   onChange={(e) =>
                     setNewSkillProficiency(e.target.value as SkillProficiency)
                   }
-                  className="rounded-lg border border-[#243452] bg-[#0B1221] px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
+                  className="saas-input px-2.5 py-2 text-xs font-medium text-zinc-200"
                 >
                   {PROFICIENCY_LEVELS.map((level) => (
                     <option key={level} value={level}>
@@ -444,7 +430,7 @@ export function ProfilePage({
                 <button
                   type="button"
                   onClick={() => addSkill(newSkill, newSkillProficiency)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C3E61] bg-[#162038] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:bg-[#1E2B4A] whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191922] px-3.5 py-2 text-xs font-semibold text-zinc-100 transition-colors hover:border-white/[0.2] hover:bg-[#22222E] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -457,7 +443,7 @@ export function ProfilePage({
                   return (
                     <div
                       key={skill}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-blue-500/35 bg-blue-600/15 px-2.5 py-1 text-xs font-medium text-blue-200"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-violet-500/35 bg-violet-500/15 px-2.5 py-1 text-xs font-medium text-violet-200"
                     >
                       <span>{skill}</span>
                       <select
@@ -469,7 +455,7 @@ export function ProfilePage({
                             e.target.value as SkillProficiency,
                           )
                         }
-                        className="rounded bg-[#0B1221]/80 px-1.5 py-0.5 text-[11px] text-slate-200 focus:outline-none"
+                        className="rounded bg-[#0B0B10]/80 px-1.5 py-0.5 text-[11px] text-zinc-200 focus:outline-none"
                       >
                         {PROFICIENCY_LEVELS.map((level) => (
                           <option key={level} value={level}>
@@ -481,7 +467,7 @@ export function ProfilePage({
                         type="button"
                         onClick={() => removeSkill(skill)}
                         aria-label={`Remove skill ${skill}`}
-                        className="rounded p-0.5 text-blue-200 transition-colors hover:bg-red-950/50 hover:text-red-200"
+                        className="rounded p-0.5 text-violet-200 transition-colors hover:bg-red-950/50 hover:text-red-200"
                       >
                         <X className="h-3 w-3" aria-hidden="true" />
                       </button>
@@ -489,29 +475,26 @@ export function ProfilePage({
                   );
                 })}
                 {skills.length === 0 && (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-zinc-400">
                     No skills selected yet. Pick from suggestions below or type your own.
                   </p>
                 )}
               </div>
 
               {availableSuggestedSkills.length > 0 && (
-                <div className="mt-5 border-t border-[#1E2B45] pt-4">
-                  <p className="text-xs text-slate-400">
+                <div className="mt-5 border-t border-white/[0.08] pt-4">
+                  <p className="text-xs text-zinc-400">
                     {skillsCatalog.length > 0
                       ? `Quick-add from Supabase skills (${skillsCatalog.length} available):`
                       : 'Quick-add common academic skills:'}
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {availableSuggestedSkills.slice(0, 14).map((suggestion) => (
-                      <button
+                      <SelectableChip
                         key={suggestion}
-                        type="button"
+                        label={`+ ${suggestion}`}
                         onClick={() => addSkill(suggestion, newSkillProficiency)}
-                        className="rounded-md border border-[#1E2B45] bg-[#0B1221] px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-blue-500/40 hover:text-white"
-                      >
-                        + {suggestion}
-                      </button>
+                      />
                     ))}
                   </div>
                 </div>
@@ -522,7 +505,7 @@ export function ProfilePage({
             <div>
               <label
                 htmlFor="interest-input"
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-zinc-300"
               >
                 Interests &amp; Problem Areas ({interests.length})
               </label>
@@ -539,12 +522,12 @@ export function ProfilePage({
                     }
                   }}
                   placeholder="Add an interest (e.g., Healthcare AI)"
-                  className="flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="saas-input flex-1 px-3.5 py-2 text-sm text-white placeholder:text-zinc-500"
                 />
                 <button
                   type="button"
                   onClick={() => addInterest(newInterest)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C3E61] bg-[#162038] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:bg-[#1E2B4A] whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#191922] px-3.5 py-2 text-xs font-semibold text-zinc-100 transition-colors hover:border-white/[0.2] hover:bg-[#22222E] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add</span>
@@ -553,32 +536,26 @@ export function ProfilePage({
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {interests.map((interest) => (
-                  <button
+                  <SelectableChip
                     key={interest}
-                    type="button"
-                    onClick={() => removeInterest(interest)}
-                    aria-label={`Remove interest ${interest}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/35 bg-indigo-600/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:border-red-400/50 hover:bg-red-950/40 hover:text-red-200"
-                  >
-                    <span>{interest}</span>
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
+                    label={interest}
+                    selected
+                    removable
+                    onRemove={() => removeInterest(interest)}
+                  />
                 ))}
               </div>
 
               {availableSuggestedInterests.length > 0 && (
-                <div className="mt-5 border-t border-[#1E2B45] pt-4">
-                  <p className="text-xs text-slate-400">Quick-add focus areas:</p>
+                <div className="mt-5 border-t border-white/[0.08] pt-4">
+                  <p className="text-xs text-zinc-400">Quick-add focus areas:</p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {availableSuggestedInterests.slice(0, 8).map((suggestion) => (
-                      <button
+                      <SelectableChip
                         key={suggestion}
-                        type="button"
+                        label={`+ ${suggestion}`}
                         onClick={() => addInterest(suggestion)}
-                        className="rounded-md border border-[#1E2B45] bg-[#0B1221] px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-indigo-500/40 hover:text-white"
-                      >
-                        + {suggestion}
-                      </button>
+                      />
                     ))}
                   </div>
                 </div>
@@ -587,34 +564,24 @@ export function ProfilePage({
           </div>
         </section>
 
-        <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-7">
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={openToCollaboration}
-              onChange={(e) => setOpenToCollaboration(e.target.checked)}
-              className="mt-1 rounded border-[#243452] bg-[#0B1221]"
-            />
-            <div>
-              <span className="block text-sm font-semibold text-white">
-                Open to team collaboration
-              </span>
-              <span className="mt-0.5 block text-xs text-slate-400">
-                Allow verified classmates to discover your non-sensitive academic focus and
-                skill names in the Team Collaboration directory.
-              </span>
-            </div>
-          </label>
+        <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-7">
+          <SpringToggle
+            id="open-to-collaboration"
+            checked={openToCollaboration}
+            onChange={setOpenToCollaboration}
+            label="Open to team collaboration"
+            description="Allow verified classmates to discover your non-sensitive academic focus and skill names in the Team Collaboration directory."
+          />
         </section>
 
-        <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-[#1E2B45] pt-6 sm:flex-row sm:items-center">
-          <p className="text-xs text-slate-400">
+        <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center">
+          <p className="text-xs text-zinc-400">
             Changes save to your Supabase account and recalculate project scores immediately.
           </p>
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-60 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white px-6 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-zinc-200 disabled:opacity-60 whitespace-nowrap"
           >
             <Save className="h-4 w-4" aria-hidden="true" />
             <span>{isSaving ? 'Saving & Recalculating...' : 'Save Student Profile'}</span>
