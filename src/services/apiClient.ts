@@ -1,6 +1,7 @@
 import type {
   AcademicYear,
   AuthSessionResponse,
+  ProjectActionMeta,
   StudentProfile,
   WorkspaceSnapshot,
 } from '../types/index.ts';
@@ -130,25 +131,37 @@ export const apiClient = {
     });
   },
 
-  async saveProject(projectId: string): Promise<WorkspaceSnapshot> {
+  async saveProject(
+    projectId: string,
+    meta?: ProjectActionMeta,
+  ): Promise<WorkspaceSnapshot> {
     return request<WorkspaceSnapshot>(`/saved/${encodeURIComponent(projectId)}`, {
       method: 'POST',
+      body: meta ? JSON.stringify(meta) : undefined,
     });
   },
 
-  async unsaveProject(projectId: string): Promise<WorkspaceSnapshot> {
+  async unsaveProject(
+    projectId: string,
+    meta?: ProjectActionMeta,
+  ): Promise<WorkspaceSnapshot> {
     return request<WorkspaceSnapshot>(`/saved/${encodeURIComponent(projectId)}`, {
       method: 'DELETE',
+      body: meta ? JSON.stringify(meta) : undefined,
     });
   },
 
   async toggleMilestone(
     projectId: string,
     milestoneId: string,
+    meta?: ProjectActionMeta,
   ): Promise<WorkspaceSnapshot> {
     return request<WorkspaceSnapshot>(
       `/roadmap/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}/toggle`,
-      { method: 'POST' },
+      {
+        method: 'POST',
+        body: meta ? JSON.stringify(meta) : undefined,
+      },
     );
   },
 

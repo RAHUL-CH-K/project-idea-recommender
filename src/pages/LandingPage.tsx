@@ -1,12 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, CheckCircle2, Layers } from 'lucide-react';
 import { HERO_STUDIO_IMAGE, SEED_PROJECTS } from '../data/seedData.ts';
+import { checkSupabaseCatalogAccess } from '../services/supabaseDataService.ts';
 
 interface LandingPageProps {
   onGetStarted: (mode?: 'login' | 'register') => void;
-  onLaunchDemo: () => Promise<void>;
-  isLaunchingDemo: boolean;
 }
 
 const HOW_IT_WORKS_STEPS = [
@@ -66,10 +65,25 @@ const DOMAIN_OVERVIEW = [
 
 export function LandingPage({
   onGetStarted,
-  onLaunchDemo,
-  isLaunchingDemo,
 }: LandingPageProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [catalogCount, setCatalogCount] = useState<number>(SEED_PROJECTS.length);
+
+  useEffect(() => {
+    let active = true;
+    checkSupabaseCatalogAccess()
+      .then((status) => {
+        if (active && status.connected && status.projectsCount > 0) {
+          setCatalogCount(status.projectsCount);
+        }
+      })
+      .catch(() => {
+        // Keep seed fallback count when offline
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#080D18] text-slate-100">
@@ -164,15 +178,10 @@ export function LandingPage({
 
                   <button
                     type="button"
-                    onClick={onLaunchDemo}
-                    disabled={isLaunchingDemo}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#243452] bg-[#11192B] px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-[#344A75] hover:bg-[#162038] hover:text-white disabled:opacity-60 whitespace-nowrap"
+                    onClick={() => onGetStarted('login')}
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#243452] bg-[#11192B] px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:border-[#344A75] hover:bg-[#162038] hover:text-white whitespace-nowrap"
                   >
-                    <span>
-                      {isLaunchingDemo
-                        ? 'Opening Demo Workspace...'
-                        : 'Try Demo Student Workspace'}
-                    </span>
+                    <span>Sign In to Workspace</span>
                   </button>
                 </div>
               </div>
@@ -227,7 +236,7 @@ export function LandingPage({
           <div className="mt-12 grid grid-cols-2 border-y border-[#1E2B45] lg:grid-cols-4">
             <div className="border-b border-r border-[#1E2B45] py-5 pr-4 lg:border-b-0">
               <p className="font-mono text-2xl font-semibold tabular-nums text-white">
-                {SEED_PROJECTS.length}
+                {catalogCount}
               </p>
               <p className="mt-1 text-sm text-slate-400">Curated Academic Blueprints</p>
             </div>

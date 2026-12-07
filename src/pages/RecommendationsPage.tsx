@@ -1,14 +1,22 @@
 import { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   Bookmark,
   BookmarkCheck,
   Check,
+  Loader2,
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import { DIFFICULTY_LEVELS, PROJECT_DOMAINS } from '../data/seedData.ts';
+import {
+  ACADEMIC_YEARS,
+  DIFFICULTY_LEVELS,
+  PROJECT_DOMAINS,
+} from '../data/seedData.ts';
+import { isProjectSuitableForYear } from '../services/matchingEngine.ts';
 import type {
+  AcademicYear,
   AppRoute,
   DifficultyLevel,
   ProjectDomain,
@@ -17,7 +25,11 @@ import type {
 
 interface RecommendationsPageProps {
   recommendations: ProjectRecommendation[];
+  studentSkillsCount?: number;
   pendingProjectId: string | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onOpenProject: (projectId: string) => void;
   onToggleSave: (projectId: string, currentlySaved: boolean) => Promise<void>;
   onNavigate: (route: AppRoute) => void;
@@ -25,6 +37,8 @@ interface RecommendationsPageProps {
 
 type DomainFilter = 'All' | ProjectDomain;
 type DifficultyFilter = 'All' | DifficultyLevel;
+type YearFilter = 'All' | AcademicYear;
+type DurationFilter = 'All' | 'short' | 'medium' | 'long';
 type SortMode = 'match' | 'duration' | 'difficulty';
 
 const DIFF_ORDER: Record<DifficultyLevel, number> = {
@@ -35,7 +49,11 @@ const DIFF_ORDER: Record<DifficultyLevel, number> = {
 
 export function RecommendationsPage({
   recommendations,
+  studentSkillsCount = 0,
   pendingProjectId,
+  isLoading = false,
+  error = null,
+  onRetry,
   onOpenProject,
   onToggleSave,
   onNavigate,
@@ -43,11 +61,36 @@ export function RecommendationsPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [domainFilter, setDomainFilter] = useState<DomainFilter>('All');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('All');
+  const [yearFilter, setYearFilter] = useState<YearFilter>('All');
+  const [durationFilter, setDurationFilter] = useState<DurationFilter>('All');
+  const [skillFilter, setSkillFilter] = useState<string>('All');
   const [savedOnly, setSavedOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('match');
 
+  const availableSkills = useMemo(() => {
+    const counts = new Map<string, { label: string; count: number }>();
+    for (const project of recommendations) {
+      const seenInProject = new Set<string>();
+      for (const skill of project.requiredSkills) {
+        const key = skill.trim().toLowerCase();
+        if (!key || seenInProject.has(key)) continue;
+        seenInProject.add(key);
+        const existing = counts.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          counts.set(key, { label: skill.trim(), count: 1 });
+        }
+      }
+    }
+    return Array.from(counts.values()).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    );
+  }, [recommendations]);
+
   const filteredProjects = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
+    const targetSkill = skillFilter.trim().toLowerCase();
 
     return recommendations
       .filter((project) => {
@@ -57,6 +100,30 @@ export function RecommendationsPage({
         if (difficultyFilter !== 'All' && project.difficulty !== difficultyFilter) {
           return false;
         }
+        if (
+          yearFilter !== 'All' &&
+          !isProjectSuitableForYear(project.difficulty, yearFilter)
+        ) {
+          return false;
+        }
+        if (durationFilter === 'short' && project.estimatedWeeks > 8) {
+          return false;
+        }
+        if (
+          durationFilter === 'medium' &&
+          (project.estimatedWeeks < 9 || project.estimatedWeeks > 10)
+        ) {
+          return false;
+        }
+        if (durationFilter === 'long' && project.estimatedWeeks < 11) {
+          return false;
+        }
+        if (
+          skillFilter !== 'All' &&
+          !project.requiredSkills.some((s) => s.trim().toLowerCase() === targetSkill)
+        ) {
+          return false;
+        }
         if (savedOnly && !project.isSaved) {
           return false;
         }
@@ -64,6 +131,7 @@ export function RecommendationsPage({
 
         const searchable = [
           project.title,
+          project.summary,
           project.domain,
           project.problemStatement,
           project.proposedSolution,
@@ -79,14 +147,30 @@ export function RecommendationsPage({
         if (sortMode === 'difficulty') {
           return DIFF_ORDER[a.difficulty] - DIFF_ORDER[b.difficulty];
         }
+        if (a.isSuitableLevel !== b.isSuitableLevel) {
+          return a.isSuitableLevel ? -1 : 1;
+        }
         return b.matchScore - a.matchScore;
       });
-  }, [recommendations, searchQuery, domainFilter, difficultyFilter, savedOnly, sortMode]);
+  }, [
+    recommendations,
+    searchQuery,
+    domainFilter,
+    difficultyFilter,
+    yearFilter,
+    durationFilter,
+    skillFilter,
+    savedOnly,
+    sortMode,
+  ]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setDomainFilter('All');
     setDifficultyFilter('All');
+    setYearFilter('All');
+    setDurationFilter('All');
+    setSkillFilter('All');
     setSavedOnly(false);
     setSortMode('match');
   };
@@ -100,9 +184,9 @@ export function RecommendationsPage({
             Project Recommendations
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-            Explore curated undergraduate projects across AI/ML, Web Development,
-            Cybersecurity, IoT, Data Science, and Mobile Development. Scores use a
-            clearly labeled DEMO calculation (not yet connected to a live LLM).
+            Explore all {recommendations.length > 0 ? recommendations.length : 50}{' '}
+            projects fetched from Supabase across AI/ML, Web Development, Cybersecurity,
+            IoT, Data Science, Mobile Development, Research, and Education.
           </p>
         </div>
 
@@ -116,13 +200,33 @@ export function RecommendationsPage({
         </button>
       </div>
 
+      {studentSkillsCount === 0 && (
+        <div
+          role="status"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-950/20 px-5 py-4 sm:flex-row sm:items-center"
+        >
+          <p className="text-xs leading-relaxed text-amber-100">
+            Your profile currently has no technical skills listed. Add your skills in{' '}
+            <strong className="text-white">Student Profile</strong> for accurate match
+            percentages and skill-gap estimates.
+          </p>
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            className="shrink-0 rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
+          >
+            Add Skills
+          </button>
+        </div>
+      )}
+
       {/* Search, Domain Filter Tabs & Sort Bar */}
       <section
         aria-label="Filter and search projects"
         className="space-y-4 rounded-xl border border-[#1E2B45] bg-[#11192B] p-5"
       >
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="relative lg:col-span-6">
+          <div className="relative lg:col-span-4">
             <Search
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
@@ -131,13 +235,13 @@ export function RecommendationsPage({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, problem statement, skill, or technology..."
+              placeholder="Search by title, description, skill, or tech..."
               aria-label="Search project recommendations"
               className="w-full rounded-lg border border-[#243452] bg-[#0B1221] py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:col-span-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 lg:col-span-6">
             <select
               aria-label="Filter by difficulty"
               value={difficultyFilter}
@@ -153,12 +257,52 @@ export function RecommendationsPage({
             </select>
 
             <select
+              aria-label="Filter by academic year suitability"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value as YearFilter)}
+              className="rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2.5 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="All">All Years</option>
+              {ACADEMIC_YEARS.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by project duration"
+              value={durationFilter}
+              onChange={(e) => setDurationFilter(e.target.value as DurationFilter)}
+              className="rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2.5 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="All">All Durations</option>
+              <option value="short">Short (≤ 8 wks)</option>
+              <option value="medium">Medium (9–10 wks)</option>
+              <option value="long">Long (11+ wks)</option>
+            </select>
+
+            <select
+              aria-label="Filter by required skill"
+              value={skillFilter}
+              onChange={(e) => setSkillFilter(e.target.value)}
+              className="rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2.5 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
+            >
+              <option value="All">All Required Skills</option>
+              {availableSkills.map((item) => (
+                <option key={item.label} value={item.label}>
+                  {item.label} ({item.count})
+                </option>
+              ))}
+            </select>
+
+            <select
               aria-label="Sort projects"
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
               className="rounded-lg border border-[#243452] bg-[#0B1221] px-3 py-2.5 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
             >
-              <option value="match">Sort: Highest DEMO Match</option>
+              <option value="match">Sort: Highest Match</option>
               <option value="duration">Sort: Shortest Timeline</option>
               <option value="difficulty">Sort: Difficulty Tier</option>
             </select>
@@ -220,7 +364,13 @@ export function RecommendationsPage({
         <p className="font-mono tabular-nums">
           Showing {filteredProjects.length} of {recommendations.length} projects
         </p>
-        {(searchQuery || domainFilter !== 'All' || difficultyFilter !== 'All' || savedOnly) && (
+        {(searchQuery ||
+          domainFilter !== 'All' ||
+          difficultyFilter !== 'All' ||
+          yearFilter !== 'All' ||
+          durationFilter !== 'All' ||
+          skillFilter !== 'All' ||
+          savedOnly) && (
           <button
             type="button"
             onClick={resetFilters}
@@ -231,8 +381,48 @@ export function RecommendationsPage({
         )}
       </div>
 
-      {/* Empty State or Project Blueprint List */}
-      {filteredProjects.length === 0 ? (
+      {/* Loading, Error, Empty State, or Project Blueprint List */}
+      {isLoading && recommendations.length === 0 ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-12 text-center"
+        >
+          <Loader2
+            className="mx-auto h-7 w-7 animate-spin text-blue-400"
+            aria-hidden="true"
+          />
+          <p className="mt-4 font-display text-lg font-semibold text-white">
+            Loading Projects from Supabase...
+          </p>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-400">
+            Retrieving project blueprints, required skills, and calculating match scores.
+          </p>
+        </div>
+      ) : error && recommendations.length === 0 ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-500/40 bg-[#11192B] p-10 text-center"
+        >
+          <AlertCircle
+            className="mx-auto h-7 w-7 text-red-400"
+            aria-hidden="true"
+          />
+          <p className="mt-4 font-display text-lg font-semibold text-white">
+            Unable to Load Projects from Supabase
+          </p>
+          <p className="mx-auto mt-2 max-w-lg text-sm text-slate-300">{error}</p>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
+            >
+              Retry Supabase Connection
+            </button>
+          )}
+        </div>
+      ) : filteredProjects.length === 0 ? (
         <div className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-10 text-center">
           <p className="font-display text-lg font-semibold text-white">
             No projects match your current filters
@@ -256,7 +446,11 @@ export function RecommendationsPage({
             return (
               <article
                 key={project.id}
-                className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 transition-colors hover:border-[#2C3E61]"
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('button')) return;
+                  onOpenProject(project.id);
+                }}
+                className="cursor-pointer rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 transition-colors hover:border-[#2C3E61]"
               >
                 {/* Top Header Row */}
                 <div className="flex flex-col justify-between gap-4 border-b border-[#1E2B45] pb-5 sm:flex-row sm:items-start">
@@ -282,19 +476,29 @@ export function RecommendationsPage({
                         {project.title}
                       </button>
                     </h2>
+
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                      {project.summary}
+                    </p>
+
+                    <p className="mt-2 text-xs leading-relaxed text-blue-200/90">
+                      <strong className="font-semibold text-blue-300">Why it matches: </strong>
+                      {project.matchReason}
+                    </p>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-4 sm:flex-col sm:items-end sm:gap-1">
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-medium text-slate-400">DEMO Match</span>
+                      <span className="text-xs font-medium text-slate-400">Match Score</span>
                       <span className="font-mono text-2xl font-bold tabular-nums text-blue-300">
                         {project.matchScore}%
                       </span>
                     </div>
                     <p className="font-mono text-[11px] tabular-nums text-slate-400">
-                      Skills {project.scoreBreakdown.skillOverlapScore}/55 · Domain{' '}
-                      {project.scoreBreakdown.domainAlignmentScore}/25 · Fit{' '}
-                      {project.scoreBreakdown.difficultyFitScore}/20
+                      Skills {project.scoreBreakdown.skillOverlapScore}/40 · Interests{' '}
+                      {project.scoreBreakdown.interestAlignmentScore}/20 · Domain{' '}
+                      {project.scoreBreakdown.domainAlignmentScore}/15 · Prep ~
+                      {project.totalPrepHours}h
                     </p>
                   </div>
                 </div>
@@ -358,6 +562,11 @@ export function RecommendationsPage({
                     <p className="mt-2 font-mono text-xs text-slate-300">
                       {project.technologies.join(' · ')}
                     </p>
+                    {project.recommendedTechnologies.length > 0 && (
+                      <p className="mt-1.5 text-xs text-indigo-300">
+                        Recommended to learn: {project.recommendedTechnologies.join(', ')}
+                      </p>
+                    )}
                   </div>
                 </div>
 

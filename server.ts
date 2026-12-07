@@ -2,7 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { createProductionApiRouter } from './src/server/apiRouter.ts';
+
+dotenv.config({ path: '.env.local' });
+dotenv.config();
 import {
   ACADEMIC_YEARS,
   DEFAULT_DEMO_STUDENT,
@@ -183,6 +188,7 @@ function buildWorkspaceSnapshot(account: StoredAccount): WorkspaceSnapshot {
     student: account.profile,
     recommendations,
     savedProjectIds: account.savedProjectIds,
+    completedMilestoneMap: account.completedMilestoneMap,
     teammates,
     activity: account.activity,
     apiMetadata: {
@@ -245,31 +251,8 @@ async function startServer(): Promise<void> {
 
   const api = express.Router();
 
-  // Health & FastAPI migration readiness metadata
-  api.get('/health', (_req: Request, res: Response) => {
-    res.json({
-      status: 'ok',
-      runtime: 'express-node',
-      api_version: 'v1',
-      demo_mode: true,
-      fastapi_contract_ready: true,
-    });
-  });
-
-  // Public project preview catalog (no auth required for landing overview)
-  api.get('/public/projects', (_req: Request, res: Response) => {
-    res.json({
-      projects: SEED_PROJECTS.map((p) => ({
-        id: p.id,
-        title: p.title,
-        domain: p.domain,
-        difficulty: p.difficulty,
-        estimatedWeeks: p.estimatedWeeks,
-        summary: p.summary,
-        requiredSkills: p.requiredSkills,
-      })),
-    });
-  });
+  // Mount shared production routes (/health, /public/projects, /ai/*)
+  api.use(createProductionApiRouter('express-node'));
 
   // One-click Demo Student Sign-In
   api.post('/auth/demo', (_req: Request, res: Response) => {
@@ -517,8 +500,30 @@ async function startServer(): Promise<void> {
   api.post('/saved/:projectId', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     const account = demoStore.accounts[req.authUserId!];
     const { projectId } = req.params;
-    const project = SEED_PROJECTS.find((p) => p.id === projectId);
-    if (!project) {
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(projectId)) {
+      res.status(400).json({ detail: 'Invalid project identifier.' });
+      return;
+    }
+
+    const seedProject = SEED_PROJECTS.find((p) => p.id === projectId);
+    const body = req.body ?? {};
+    const title =
+      seedProject?.title ??
+      (typeof body.title === 'string' && body.title.trim()
+        ? body.title.trim().slice(0, 140)
+        : `Project #${projectId}`);
+    const domain =
+      seedProject?.domain ??
+      (typeof body.domain === 'string' && body.domain.trim()
+        ? body.domain.trim().slice(0, 60)
+        : 'Supabase Catalog');
+    const difficulty =
+      seedProject?.difficulty ??
+      (typeof body.difficulty === 'string' && body.difficulty.trim()
+        ? body.difficulty.trim().slice(0, 40)
+        : '');
+
+    if (!seedProject && !body.title) {
       res.status(404).json({ detail: 'Project not found.' });
       return;
     }
@@ -528,8 +533,8 @@ async function startServer(): Promise<void> {
       recordActivity(
         account,
         'saved_project',
-        `Saved ${project.title}`,
-        `${project.domain} · ${project.difficulty}`,
+        `Saved ${title}`,
+        difficulty ? `${domain} · ${difficulty}` : domain,
       );
       saveStore(demoStore);
     }
@@ -541,8 +546,25 @@ async function startServer(): Promise<void> {
   api.delete('/saved/:projectId', requireAuth, (req: AuthenticatedRequest, res: Response) => {
     const account = demoStore.accounts[req.authUserId!];
     const { projectId } = req.params;
-    const project = SEED_PROJECTS.find((p) => p.id === projectId);
-    if (!project) {
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(projectId)) {
+      res.status(400).json({ detail: 'Invalid project identifier.' });
+      return;
+    }
+
+    const seedProject = SEED_PROJECTS.find((p) => p.id === projectId);
+    const body = req.body ?? {};
+    const title =
+      seedProject?.title ??
+      (typeof body.title === 'string' && body.title.trim()
+        ? body.title.trim().slice(0, 140)
+        : `Project #${projectId}`);
+    const domain =
+      seedProject?.domain ??
+      (typeof body.domain === 'string' && body.domain.trim()
+        ? body.domain.trim().slice(0, 60)
+        : 'Supabase Catalog');
+
+    if (!seedProject && !account.savedProjectIds.includes(projectId) && !body.title) {
       res.status(404).json({ detail: 'Project not found.' });
       return;
     }
@@ -552,8 +574,8 @@ async function startServer(): Promise<void> {
       recordActivity(
         account,
         'unsaved_project',
-        `Removed ${project.title} from saved projects`,
-        `${project.domain}`,
+        `Removed ${title} from saved projects`,
+        domain,
       );
       saveStore(demoStore);
     }
@@ -568,16 +590,39 @@ async function startServer(): Promise<void> {
     (req: AuthenticatedRequest, res: Response) => {
       const account = demoStore.accounts[req.authUserId!];
       const { projectId, milestoneId } = req.params;
-      const project = SEED_PROJECTS.find((p) => p.id === projectId);
-      if (!project) {
-        res.status(404).json({ detail: 'Project not found.' });
+      if (
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(projectId) ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(milestoneId)
+      ) {
+        res.status(400).json({ detail: 'Invalid project or milestone identifier.' });
         return;
       }
-      const milestone = project.roadmap.find((m) => m.id === milestoneId);
-      if (!milestone) {
+
+      const seedProject = SEED_PROJECTS.find((p) => p.id === projectId);
+      const seedMilestone = seedProject?.roadmap.find((m) => m.id === milestoneId);
+      const body = req.body ?? {};
+
+      if (seedProject && !seedMilestone) {
         res.status(404).json({ detail: 'Roadmap milestone not found.' });
         return;
       }
+      if (!seedProject && typeof body.title !== 'string') {
+        res.status(404).json({ detail: 'Project not found.' });
+        return;
+      }
+
+      const projectTitle =
+        seedProject?.title ?? body.title.trim().slice(0, 140);
+      const phaseLabel =
+        seedMilestone?.phase ??
+        (typeof body.phase === 'string' && body.phase.trim()
+          ? body.phase.trim().slice(0, 40)
+          : 'Phase');
+      const milestoneTitle =
+        seedMilestone?.title ??
+        (typeof body.milestoneTitle === 'string' && body.milestoneTitle.trim()
+          ? body.milestoneTitle.trim().slice(0, 140)
+          : milestoneId);
 
       const current = account.completedMilestoneMap[projectId] ?? [];
       if (current.includes(milestoneId)) {
@@ -587,8 +632,8 @@ async function startServer(): Promise<void> {
         recordActivity(
           account,
           'completed_milestone',
-          `Checked off ${milestone.phase}: ${milestone.title}`,
-          project.title,
+          `Checked off ${phaseLabel}: ${milestoneTitle}`,
+          projectTitle,
         );
       }
       saveStore(demoStore);

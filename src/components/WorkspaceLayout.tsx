@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Compass,
+  FileSearch,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -28,6 +29,7 @@ const NAV_ITEMS: {
 }[] = [
   { route: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { route: 'recommendations', label: 'Recommendations', icon: Compass },
+  { route: 'uniqueness', label: 'Uniqueness Checker', icon: FileSearch },
   { route: 'team', label: 'Team Collaboration', icon: Users },
   { route: 'profile', label: 'Student Profile', icon: User },
 ];
@@ -114,7 +116,7 @@ export function WorkspaceLayout({
         <div className="mx-3 mt-6 border-t border-[#1E2B45] pt-5 px-2">
           <p className="text-xs font-medium text-slate-400">Workspace Mode</p>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            DEMO matching active via Node.js Express API. Prepared for Python FastAPI integration.
+            Authenticated via Supabase Auth · Live 50-project catalog connected.
           </p>
         </div>
       </div>
@@ -125,7 +127,8 @@ export function WorkspaceLayout({
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-slate-100">{student.name}</p>
             <p className="truncate text-xs text-slate-400">
-              {student.academicYear} · {student.department}
+              {[student.academicYear, student.department].filter(Boolean).join(' · ') ||
+                'Complete your profile'}
             </p>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Save, X } from 'lucide-react';
 import {
   ACADEMIC_YEARS,
@@ -11,33 +11,56 @@ import type {
   AcademicYear,
   DifficultyLevel,
   ProjectDomain,
+  SkillCatalogItem,
+  SkillProficiency,
   StudentProfile,
 } from '../types/index.ts';
 
 interface ProfilePageProps {
   student: StudentProfile;
+  skillsCatalog?: SkillCatalogItem[];
   onSaveProfile: (
     updated: Omit<StudentProfile, 'id' | 'isDemoAccount'>,
   ) => Promise<void>;
 }
 
-export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
+const PROFICIENCY_LEVELS: SkillProficiency[] = [
+  'Beginner',
+  'Intermediate',
+  'Advanced',
+];
+
+export function ProfilePage({
+  student,
+  skillsCatalog = [],
+  onSaveProfile,
+}: ProfilePageProps) {
   const [name, setName] = useState(student.name);
   const [email, setEmail] = useState(student.email);
   const [university, setUniversity] = useState(student.university);
-  const [academicYear, setAcademicYear] = useState<AcademicYear>(student.academicYear);
+  const [academicYear, setAcademicYear] = useState<AcademicYear | ''>(
+    student.academicYear,
+  );
   const [department, setDepartment] = useState(student.department);
-  const [preferredDomain, setPreferredDomain] = useState<ProjectDomain>(
+  const [preferredDomain, setPreferredDomain] = useState<ProjectDomain | ''>(
     student.preferredDomain,
   );
-  const [difficultyPreference, setDifficultyPreference] = useState<DifficultyLevel>(
+  const [difficultyPreference, setDifficultyPreference] = useState<DifficultyLevel | ''>(
     student.difficultyPreference,
+  );
+  const [openToCollaboration, setOpenToCollaboration] = useState<boolean>(
+    Boolean(student.openToCollaboration),
   );
   const [bio, setBio] = useState(student.bio);
   const [skills, setSkills] = useState<string[]>(student.skills);
+  const [skillProficiencies, setSkillProficiencies] = useState<
+    Record<string, SkillProficiency>
+  >(student.skillProficiencies ?? {});
   const [interests, setInterests] = useState<string[]>(student.interests);
 
   const [newSkill, setNewSkill] = useState('');
+  const [newSkillProficiency, setNewSkillProficiency] =
+    useState<SkillProficiency>('Intermediate');
   const [newInterest, setNewInterest] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,23 +73,35 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
     setDepartment(student.department);
     setPreferredDomain(student.preferredDomain);
     setDifficultyPreference(student.difficultyPreference);
+    setOpenToCollaboration(Boolean(student.openToCollaboration));
     setBio(student.bio);
     setSkills(student.skills);
+    setSkillProficiencies(student.skillProficiencies ?? {});
     setInterests(student.interests);
   }, [student]);
 
-  const addSkill = (raw: string) => {
+  const addSkill = (raw: string, proficiency: SkillProficiency = newSkillProficiency) => {
     const cleaned = raw.trim();
     if (!cleaned) return;
     const exists = skills.some((s) => s.toLowerCase() === cleaned.toLowerCase());
     if (!exists && skills.length < 25) {
       setSkills((prev) => [...prev, cleaned]);
+      setSkillProficiencies((prev) => ({ ...prev, [cleaned]: proficiency }));
     }
     setNewSkill('');
   };
 
+  const updateSkillProficiency = (target: string, proficiency: SkillProficiency) => {
+    setSkillProficiencies((prev) => ({ ...prev, [target]: proficiency }));
+  };
+
   const removeSkill = (target: string) => {
     setSkills((prev) => prev.filter((s) => s !== target));
+    setSkillProficiencies((prev) => {
+      const next = { ...prev };
+      delete next[target];
+      return next;
+    });
   };
 
   const addInterest = (raw: string) => {
@@ -103,10 +138,6 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
       setValidationError('Please enter your academic department.');
       return;
     }
-    if (skills.length === 0) {
-      setValidationError('Add at least one technical skill so DEMO matching can run.');
-      return;
-    }
 
     setIsSaving(true);
     try {
@@ -118,7 +149,9 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
         department: department.trim(),
         preferredDomain,
         difficultyPreference,
+        openToCollaboration,
         skills,
+        skillProficiencies,
         interests,
         bio: bio.trim(),
       });
@@ -131,9 +164,26 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
     }
   };
 
-  const availableSuggestedSkills = SUGGESTED_SKILLS.filter(
-    (s) => !skills.some((curr) => curr.toLowerCase() === s.toLowerCase()),
+  const catalogSkillNames = useMemo(
+    () =>
+      skillsCatalog.length > 0
+        ? skillsCatalog.map((s) => s.skillName)
+        : SUGGESTED_SKILLS,
+    [skillsCatalog],
   );
+
+  const availableSuggestedSkills = useMemo(() => {
+    const q = newSkill.trim().toLowerCase();
+    return catalogSkillNames.filter((s) => {
+      if (skills.some((curr) => curr.toLowerCase() === s.toLowerCase())) {
+        return false;
+      }
+      if (q && !s.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [catalogSkillNames, skills, newSkill]);
   const availableSuggestedInterests = SUGGESTED_INTERESTS.filter(
     (item) => !interests.some((curr) => curr.toLowerCase() === item.toLowerCase()),
   );
@@ -147,8 +197,8 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
             Configure your academic background, technical skills, and preferred domain.
-            Saving updates the persistent server store and immediately recalculates all
-            DEMO project match scores and teammate suggestions.
+            Saving updates Supabase and immediately recalculates all personalized
+            project match scores.
           </p>
         </div>
         <p className="font-mono text-xs tabular-nums text-slate-400 whitespace-nowrap">
@@ -232,9 +282,10 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
                 <select
                   id="profile-year"
                   value={academicYear}
-                  onChange={(e) => setAcademicYear(e.target.value as AcademicYear)}
+                  onChange={(e) => setAcademicYear(e.target.value as AcademicYear | '')}
                   className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
                 >
+                  <option value="">Select academic year</option>
                   {ACADEMIC_YEARS.map((yr) => (
                     <option key={yr} value={yr}>
                       {yr}
@@ -283,7 +334,7 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
             02. Project Domain &amp; Difficulty Preference
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Weighted directly inside the DEMO matching formula (25% domain fit, 20% difficulty fit).
+            Weighted inside the recommendation engine (15% domain fit, 10% difficulty fit, 10% academic year fit).
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -297,9 +348,10 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
               <select
                 id="profile-domain"
                 value={preferredDomain}
-                onChange={(e) => setPreferredDomain(e.target.value as ProjectDomain)}
+                onChange={(e) => setPreferredDomain(e.target.value as ProjectDomain | '')}
                 className="mt-1.5 w-full rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
               >
+                <option value="">Select preferred domain</option>
                 {PROJECT_DOMAINS.map((domain) => (
                   <option key={domain} value={domain}>
                     {domain}
@@ -338,7 +390,7 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
             03. Technical Skills &amp; Academic Interests
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            Skills account for 55% of each project&apos;s DEMO match percentage and drive Skill Gap Analysis.
+            Skills account for 40% of each project&apos;s match score and drive Skill Gap Analysis.
           </p>
 
           <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2">
@@ -350,24 +402,48 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
               >
                 Technical Skills ({skills.length})
               </label>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <input
                   id="skill-input"
                   type="text"
+                  list="supabase-skills-list"
                   value={newSkill}
                   onChange={(e) => setNewSkill(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
-                      addSkill(newSkill);
+                      addSkill(newSkill, newSkillProficiency);
                     }
                   }}
-                  placeholder="Add a skill (e.g., PyTorch, Docker, ESP32)"
-                  className="flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                  placeholder={
+                    skillsCatalog.length > 0
+                      ? `Search ${skillsCatalog.length} Supabase skills or type...`
+                      : 'Add a skill (e.g., PyTorch, Docker, ESP32)'
+                  }
+                  className="min-w-[180px] flex-1 rounded-lg border border-[#243452] bg-[#0B1221] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
                 />
+                <datalist id="supabase-skills-list">
+                  {catalogSkillNames.map((skillName) => (
+                    <option key={skillName} value={skillName} />
+                  ))}
+                </datalist>
+                <select
+                  aria-label="New skill proficiency"
+                  value={newSkillProficiency}
+                  onChange={(e) =>
+                    setNewSkillProficiency(e.target.value as SkillProficiency)
+                  }
+                  className="rounded-lg border border-[#243452] bg-[#0B1221] px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-blue-500 focus:outline-none"
+                >
+                  {PROFICIENCY_LEVELS.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
-                  onClick={() => addSkill(newSkill)}
+                  onClick={() => addSkill(newSkill, newSkillProficiency)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[#2C3E61] bg-[#162038] px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:bg-[#1E2B4A] whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -376,18 +452,42 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                {skills.map((skill) => (
-                  <button
-                    key={skill}
-                    type="button"
-                    onClick={() => removeSkill(skill)}
-                    aria-label={`Remove skill ${skill}`}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-blue-500/35 bg-blue-600/15 px-2.5 py-1.5 text-xs font-medium text-blue-200 transition-colors hover:border-red-400/50 hover:bg-red-950/40 hover:text-red-200"
-                  >
-                    <span>{skill}</span>
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                ))}
+                {skills.map((skill) => {
+                  const prof = skillProficiencies[skill] ?? 'Intermediate';
+                  return (
+                    <div
+                      key={skill}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-blue-500/35 bg-blue-600/15 px-2.5 py-1 text-xs font-medium text-blue-200"
+                    >
+                      <span>{skill}</span>
+                      <select
+                        aria-label={`${skill} proficiency`}
+                        value={prof}
+                        onChange={(e) =>
+                          updateSkillProficiency(
+                            skill,
+                            e.target.value as SkillProficiency,
+                          )
+                        }
+                        className="rounded bg-[#0B1221]/80 px-1.5 py-0.5 text-[11px] text-slate-200 focus:outline-none"
+                      >
+                        {PROFICIENCY_LEVELS.map((level) => (
+                          <option key={level} value={level}>
+                            {level}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => removeSkill(skill)}
+                        aria-label={`Remove skill ${skill}`}
+                        className="rounded p-0.5 text-blue-200 transition-colors hover:bg-red-950/50 hover:text-red-200"
+                      >
+                        <X className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
                 {skills.length === 0 && (
                   <p className="text-xs text-slate-400">
                     No skills selected yet. Pick from suggestions below or type your own.
@@ -397,13 +497,17 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
 
               {availableSuggestedSkills.length > 0 && (
                 <div className="mt-5 border-t border-[#1E2B45] pt-4">
-                  <p className="text-xs text-slate-400">Quick-add common academic skills:</p>
+                  <p className="text-xs text-slate-400">
+                    {skillsCatalog.length > 0
+                      ? `Quick-add from Supabase skills (${skillsCatalog.length} available):`
+                      : 'Quick-add common academic skills:'}
+                  </p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {availableSuggestedSkills.slice(0, 12).map((suggestion) => (
+                    {availableSuggestedSkills.slice(0, 14).map((suggestion) => (
                       <button
                         key={suggestion}
                         type="button"
-                        onClick={() => addSkill(suggestion)}
+                        onClick={() => addSkill(suggestion, newSkillProficiency)}
                         className="rounded-md border border-[#1E2B45] bg-[#0B1221] px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-blue-500/40 hover:text-white"
                       >
                         + {suggestion}
@@ -483,9 +587,29 @@ export function ProfilePage({ student, onSaveProfile }: ProfilePageProps) {
           </div>
         </section>
 
+        <section className="rounded-xl border border-[#1E2B45] bg-[#11192B] p-6 sm:p-7">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={openToCollaboration}
+              onChange={(e) => setOpenToCollaboration(e.target.checked)}
+              className="mt-1 rounded border-[#243452] bg-[#0B1221]"
+            />
+            <div>
+              <span className="block text-sm font-semibold text-white">
+                Open to team collaboration
+              </span>
+              <span className="mt-0.5 block text-xs text-slate-400">
+                Allow verified classmates to discover your non-sensitive academic focus and
+                skill names in the Team Collaboration directory.
+              </span>
+            </div>
+          </label>
+        </section>
+
         <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-[#1E2B45] pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-slate-400">
-            Changes persist on the Node.js Express demo store and recalculate scores immediately.
+            Changes save to your Supabase account and recalculate project scores immediately.
           </p>
           <button
             type="submit"
