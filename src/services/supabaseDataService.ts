@@ -33,11 +33,38 @@ import { mapSupabaseUserToStudentProfile } from './authService.ts';
 import { getSupabaseClient, isSupabaseConfigured, supabase } from './supabaseClient.ts';
 
 const VALID_DOMAINS = new Set<ProjectDomain>([
-  'AI/ML',
-  'Web Development',
-  'Cybersecurity',
-  'IoT',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Deep Learning',
+  'Generative AI',
+  'AI Agents',
+  'Natural Language Processing',
+  'Computer Vision',
   'Data Science',
+  'Data Analytics',
+  'Web Development',
+  'Full Stack Development',
+  'Backend Development',
+  'Frontend Development',
+  'Mobile App Development',
+  'Android Development',
+  'Cybersecurity',
+  'Cloud Computing',
+  'DevOps',
+  'Internet of Things',
+  'Blockchain',
+  'FinTech',
+  'HealthTech',
+  'EdTech',
+  'Smart Campus',
+  'Environmental Technology',
+  'Robotics',
+  'Automation',
+  'Game Development',
+  'AR/VR',
+  'Social Impact Technology',
+  'AI/ML',
+  'IoT',
   'Mobile Development',
   'Cloud & Systems',
   'Research',
@@ -46,14 +73,18 @@ const VALID_DOMAINS = new Set<ProjectDomain>([
 
 const VALID_DIFFICULTIES = new Set<DifficultyLevel>([
   'Beginner',
+  'Beginner to Intermediate',
   'Intermediate',
   'Advanced',
+  'Expert',
 ]);
 
 const DEFAULT_WEEKS_BY_DIFFICULTY: Record<DifficultyLevel, number> = {
-  Beginner: 8,
+  Beginner: 6,
+  'Beginner to Intermediate': 8,
   Intermediate: 10,
   Advanced: 12,
+  Expert: 16,
 };
 
 function normalizeDomain(raw: string): ProjectDomain {

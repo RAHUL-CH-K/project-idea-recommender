@@ -54,7 +54,9 @@ type DomainFilter = 'All' | ProjectDomain;
 type DifficultyFilter = 'All' | DifficultyLevel;
 type YearFilter = 'All' | AcademicYear;
 type DurationFilter = 'All' | 'short' | 'medium' | 'long';
-type SortMode = 'match' | 'duration' | 'difficulty';
+type SortMode = 'match' | 'duration' | 'difficulty' | 'portfolio';
+
+const PAGE_SIZE = 12;
 
 type DiscoveryLens = 'all' | DiscoveryTag;
 
@@ -68,8 +70,10 @@ const DISCOVERY_LENS_LABELS: Record<DiscoveryTag, string> = {
 
 const DIFF_ORDER: Record<DifficultyLevel, number> = {
   Beginner: 1,
-  Intermediate: 2,
-  Advanced: 3,
+  'Beginner to Intermediate': 2,
+  Intermediate: 3,
+  Advanced: 4,
+  Expert: 5,
 };
 
 export function RecommendationsPage({
@@ -95,6 +99,7 @@ export function RecommendationsPage({
   const [savedOnly, setSavedOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('match');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -196,6 +201,9 @@ export function RecommendationsPage({
         if (sortMode === 'duration') return a.estimatedWeeks - b.estimatedWeeks;
         if (sortMode === 'difficulty') {
           return DIFF_ORDER[a.difficulty] - DIFF_ORDER[b.difficulty];
+        }
+        if (sortMode === 'portfolio') {
+          return (b.portfolioValue ?? b.matchScore) - (a.portfolioValue ?? a.matchScore);
         }
         if (a.isSuitableLevel !== b.isSuitableLevel) {
           return a.isSuitableLevel ? -1 : 1;
@@ -611,7 +619,14 @@ export function RecommendationsPage({
       ) : (
         <div className="space-y-4">
           <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project, index) => {
+            {filteredProjects
+              .slice(
+                (Math.min(currentPage, Math.max(1, Math.ceil(filteredProjects.length / PAGE_SIZE))) - 1) *
+                  PAGE_SIZE,
+                Math.min(currentPage, Math.max(1, Math.ceil(filteredProjects.length / PAGE_SIZE))) *
+                  PAGE_SIZE,
+              )
+              .map((project, index) => {
               const isBusy = pendingProjectId === project.id;
               const isCompared = compareIds.includes(project.id);
               return (
@@ -674,7 +689,7 @@ export function RecommendationsPage({
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+                      <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-1.5">
                         <div className="flex items-baseline gap-2">
                           <span className="text-xs font-medium text-zinc-400">
                             Match
@@ -682,6 +697,27 @@ export function RecommendationsPage({
                           <span className="font-mono text-2xl font-bold tabular-nums text-violet-300">
                             <AnimatedCounter value={project.matchScore} suffix="%" />
                           </span>
+                        </div>
+                        <div className="hidden sm:block text-right">
+                          <p className="font-mono text-[10px] tabular-nums text-zinc-400">
+                            {project.matchedSkills.length}/{project.requiredSkills.length} skills · ~{project.totalPrepHours}h prep
+                          </p>
+                          <div className="mt-1 h-1 w-24 overflow-hidden rounded-full bg-white/[0.08]">
+                            <div
+                              className="h-full rounded-full bg-violet-500"
+                              style={{
+                                width: `${
+                                  project.requiredSkills.length > 0
+                                    ? Math.round(
+                                        (project.matchedSkills.length /
+                                          project.requiredSkills.length) *
+                                          100,
+                                      )
+                                    : 100
+                                }%`,
+                              }}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -770,6 +806,58 @@ export function RecommendationsPage({
             })}
           </AnimatePresence>
         </div>
+      )}
+
+      {filteredProjects.length > PAGE_SIZE && (
+        <nav
+          aria-label="Project catalog pagination"
+          className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#111114] px-4 py-3 text-xs text-zinc-400"
+        >
+          <span>
+            Showing{' '}
+            <strong className="font-mono text-white">
+              {(Math.min(currentPage, Math.ceil(filteredProjects.length / PAGE_SIZE)) - 1) *
+                PAGE_SIZE +
+                1}
+              –
+              {Math.min(
+                Math.min(currentPage, Math.ceil(filteredProjects.length / PAGE_SIZE)) * PAGE_SIZE,
+                filteredProjects.length,
+              )}
+            </strong>{' '}
+            of <strong className="font-mono text-white">{filteredProjects.length}</strong> projects
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => {
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 font-medium text-zinc-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <span className="px-2 font-mono text-zinc-300">
+              Page {Math.min(currentPage, Math.ceil(filteredProjects.length / PAGE_SIZE))} /{' '}
+              {Math.ceil(filteredProjects.length / PAGE_SIZE)}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage >= Math.ceil(filteredProjects.length / PAGE_SIZE)}
+              onClick={() => {
+                setCurrentPage((p) =>
+                  Math.min(Math.ceil(filteredProjects.length / PAGE_SIZE), p + 1),
+                );
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 font-medium text-zinc-200 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
       )}
 
       {/* Floating Comparison Bar */}

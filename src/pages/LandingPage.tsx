@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Compass, Layers, Users } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark.tsx';
+import { EnmaOrb } from '../components/enma/EnmaOrb.tsx';
 import {
   MagneticButton,
   ScrollReveal,
@@ -249,6 +250,34 @@ export function LandingPage({ onGetStarted }: LandingPageProps) {
                 </p>
               </div>
             </ScrollReveal>
+
+            {/* ENMA AI Intelligence OS Showcase */}
+            <div className="mt-8 flex flex-col justify-between gap-6 rounded-2xl border border-violet-500/25 bg-[#111119] p-6 sm:p-8 lg:flex-row lg:items-center">
+              <div className="flex items-start gap-4">
+                <EnmaOrb state="idle" size="md" />
+                <div className="max-w-2xl">
+                  <p className="text-xs font-semibold text-violet-300">
+                    ENMA AI · Project Intelligence OS
+                  </p>
+                  <h3 className="mt-1 font-display text-lg font-bold text-white sm:text-xl">
+                    Context-aware AI companion across every page
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">
+                    Open ENMA anywhere in the workspace to plan architectures, debug stack
+                    traces, match job descriptions, fuse project ideas, or practice viva
+                    defense via text or browser voice.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onGetStarted('register')}
+                className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-violet-500/40 bg-violet-500/15 px-5 py-2.5 text-xs font-semibold text-violet-100 transition-colors hover:bg-violet-500/25 whitespace-nowrap lg:self-auto"
+              >
+                <span>Launch Workspace</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </section>
 

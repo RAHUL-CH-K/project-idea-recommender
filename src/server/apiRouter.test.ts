@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { classifyGeminiError, createProductionApiRouter } from './apiRouter.ts';
+import { classifyGeminiError, createProductionApiRouter, parseGitHubRepoSlug } from './apiRouter.ts';
 
 interface InvokeResult {
   status: number;
@@ -168,6 +168,48 @@ describe('apiRouter', () => {
     expect(badUniqueness.status).toBe(400);
   });
 
+  it('validates enma-plan and enma-chat auth, credentials, and payloads', async () => {
+    const unauthPlan = await invokeRouter('POST', '/api/v1/ai/enma-plan', { body: {} });
+    expect(unauthPlan.status).toBe(401);
+
+    const unauthChat = await invokeRouter('POST', '/api/v1/ai/enma-chat', { body: {} });
+    expect(unauthChat.status).toBe(401);
+
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_ANON_KEY = 'anon-key';
+    delete process.env.GEMINI_API_KEY;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(JSON.stringify({ id: 'user-enma-check' }), { status: 200 }),
+    );
+
+    const noCredPlan = await invokeRouter('POST', '/api/v1/ai/enma-plan', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { project: { title: 'Test' }, student: {} },
+    });
+    expect(noCredPlan.status).toBe(503);
+
+    const noCredChat = await invokeRouter('POST', '/api/v1/ai/enma-chat', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { message: 'How do I start?' },
+    });
+    expect(noCredChat.status).toBe(503);
+
+    process.env.GEMINI_API_KEY = 'test-key-placeholder';
+
+    const badPlan = await invokeRouter('POST', '/api/v1/ai/enma-plan', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { project: {} },
+    });
+    expect(badPlan.status).toBe(400);
+
+    const badChat = await invokeRouter('POST', '/api/v1/ai/enma-chat', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { message: 'a' },
+    });
+    expect(badChat.status).toBe(400);
+  });
+
   it('classifies Gemini errors accurately', () => {
     expect(
       classifyGeminiError(new SyntaxError('Unexpected token'), 'gemini-3.5-flash-lite')
@@ -188,5 +230,82 @@ describe('apiRouter', () => {
       classifyGeminiError(new Error('fetch failed ENOTFOUND'), 'gemini-3.5-flash-lite')
         .status,
     ).toBe(503);
+  });
+
+  it('parses valid GitHub repository slugs and rejects invalid inputs', () => {
+    expect(parseGitHubRepoSlug('RAHUL-CH-K/project-idea-recommender')).toEqual({
+      owner: 'RAHUL-CH-K',
+      repo: 'project-idea-recommender',
+    });
+    expect(parseGitHubRepoSlug('https://github.com/RAHUL-CH-K/project-idea-recommender.git')).toEqual({
+      owner: 'RAHUL-CH-K',
+      repo: 'project-idea-recommender',
+    });
+    expect(parseGitHubRepoSlug('https://gitlab.com/owner/repo')).toBeNull();
+    expect(parseGitHubRepoSlug('not a repo')).toBeNull();
+  });
+
+  it('requires auth and valid repo slug on /api/v1/github/analyze and returns observed evidence', async () => {
+    const unauth = await invokeRouter('POST', '/api/v1/github/analyze', {
+      body: { repo: 'owner/repo' },
+    });
+    expect(unauth.status).toBe(401);
+
+    process.env.SUPABASE_URL = 'https://example.supabase.co';
+    process.env.SUPABASE_ANON_KEY = 'anon-key';
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ id: 'user-github-check' }), { status: 200 }),
+    );
+
+    const badSlug = await invokeRouter('POST', '/api/v1/github/analyze', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { repo: 'invalid-input' },
+    });
+    expect(badSlug.status).toBe(400);
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'user-github-check' }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            full_name: 'owner/demo-repo',
+            description: 'Demo repository',
+            html_url: 'https://github.com/owner/demo-repo',
+            stargazers_count: 12,
+            forks_count: 3,
+            open_issues_count: 1,
+            default_branch: 'main',
+            license: { name: 'MIT License' },
+            topics: ['react', 'typescript'],
+            updated_at: '2026-12-01T00:00:00Z',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ TypeScript: 8000, CSS: 2000 }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            { name: 'README.md', type: 'file' },
+            { name: 'package.json', type: 'file' },
+            { name: 'tests', type: 'dir' },
+          ]),
+          { status: 200 },
+        ),
+      );
+
+    const ok = await invokeRouter('POST', '/api/v1/github/analyze', {
+      headers: { authorization: 'Bearer valid-token' },
+      body: { repo: 'owner/demo-repo' },
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({
+      repository: { fullName: 'owner/demo-repo' },
+      evidence: { rootFilesCount: 3, completenessScore: 67 },
+    });
   });
 });

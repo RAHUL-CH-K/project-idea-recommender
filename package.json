@@ -13,7 +13,9 @@
     "lint": "tsc --noEmit && eslint .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "catalog:audit": "tsx scripts/audit-catalog.ts",
+    "catalog:sql": "tsx scripts/generate-catalog-sql.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

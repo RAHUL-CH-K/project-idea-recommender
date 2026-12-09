@@ -6,7 +6,8 @@ import { InteractiveCursor } from './components/InteractiveCursor.tsx';
 import { PageTransition } from './components/MotionPrimitives.tsx';
 import { ToastBanner, type ToastMessage } from './components/ToastBanner.tsx';
 import { WorkspaceLayout } from './components/WorkspaceLayout.tsx';
-import { SEED_TEAMMATES } from './data/seedData.ts';
+import { EnmaFloatingWidget } from './components/enma/EnmaFloatingWidget.tsx';
+import { SEED_PROJECTS, SEED_TEAMMATES } from './data/seedData.ts';
 import {
   PROTECTED_ROUTES,
   parseRouteFromLocation,
@@ -43,6 +44,11 @@ const TeamCollaborationPage = lazy(() =>
 const UniquenessCheckerPage = lazy(() =>
   import('./pages/UniquenessCheckerPage.tsx').then((m) => ({
     default: m.UniquenessCheckerPage,
+  })),
+);
+const EnmaIntelligencePage = lazy(() =>
+  import('./pages/EnmaIntelligencePage.tsx').then((m) => ({
+    default: m.EnmaIntelligencePage,
   })),
 );
 import {
@@ -162,6 +168,8 @@ export default function App() {
   const [aiGuidanceCache, setAiGuidanceCache] = useState<
     Record<string, AiProjectGuidance>
   >({});
+  const [enmaOpenSignal, setEnmaOpenSignal] = useState(0);
+  const [enmaInitialPrompt, setEnmaInitialPrompt] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const lastSyncedRecKeyRef = useRef<string>('');
@@ -511,12 +519,32 @@ export default function App() {
     ? dbCompletedMilestoneMap
     : workspaceState.completedMilestoneMap;
 
+  const mergedProjects = useMemo(() => {
+    const seenTitles = new Set<string>();
+    const combined: ProjectIdea[] = [];
+    for (const p of supabaseProjects) {
+      const norm = p.title.trim().toLowerCase();
+      if (!seenTitles.has(norm)) {
+        seenTitles.add(norm);
+        combined.push(p);
+      }
+    }
+    for (const p of SEED_PROJECTS) {
+      const norm = p.title.trim().toLowerCase();
+      if (!seenTitles.has(norm)) {
+        seenTitles.add(norm);
+        combined.push(p);
+      }
+    }
+    return combined;
+  }, [supabaseProjects]);
+
   const liveRecommendations = useMemo(() => {
-    if (!studentProfile || supabaseProjects.length === 0) {
+    if (!studentProfile || mergedProjects.length === 0) {
       return [];
     }
     return computeProjectRecommendations(
-      supabaseProjects,
+      mergedProjects,
       studentProfile,
       savedProjectIds,
       effectiveMilestoneMap,
@@ -524,7 +552,7 @@ export default function App() {
     );
   }, [
     studentProfile,
-    supabaseProjects,
+    mergedProjects,
     savedProjectIds,
     effectiveMilestoneMap,
     projectSkillsMap,
@@ -621,12 +649,18 @@ export default function App() {
       const userId = session.user.id;
       setPendingProjectId(projectId);
       const target = liveRecommendations.find((p) => p.id === projectId);
+      const isNumericId = /^\d+$/.test(projectId);
       try {
+        if (isNumericId) {
+          if (currentlySaved) {
+            await unsaveProjectInSupabase(userId, projectId);
+          } else {
+            await saveProjectInSupabase(userId, projectId);
+          }
+        }
         if (currentlySaved) {
-          await unsaveProjectInSupabase(userId, projectId);
           setSavedProjectIds((prev) => prev.filter((id) => id !== projectId));
         } else {
-          await saveProjectInSupabase(userId, projectId);
           setSavedProjectIds((prev) =>
             prev.includes(projectId) ? prev : [projectId, ...prev],
           );
@@ -1040,6 +1074,11 @@ export default function App() {
     [navigate],
   );
 
+  const handleAskEnma = useCallback((prompt: string) => {
+    setEnmaInitialPrompt(prompt);
+    setEnmaOpenSignal((n) => n + 1);
+  }, []);
+
   const selectedProject =
     liveRecommendations.find((p) => p.id === selectedProjectId) ??
     liveRecommendations[0] ??
@@ -1060,6 +1099,8 @@ export default function App() {
         return selectedProject ? selectedProject.title : 'Project Details';
       case 'uniqueness':
         return 'Uniqueness Checker';
+      case 'enma':
+        return 'ENMA Intelligence';
       case 'profile':
         return 'Student Profile';
       case 'team':
@@ -1120,13 +1161,14 @@ export default function App() {
       : 'dashboard';
 
     return (
+      <>
       <WorkspaceLayout
         student={studentProfile}
         activeRoute={activeWorkspaceRoute}
         breadcrumbLabel={breadcrumbLabel}
         savedCount={liveSavedCount}
         savedProjectIds={savedProjectIds}
-        projects={supabaseProjects}
+        projects={mergedProjects}
         onOpenProject={handleOpenProject}
         onBrowseFilter={handleBrowseFilter}
         onNavigate={navigate}
@@ -1188,7 +1230,7 @@ export default function App() {
           {activeWorkspaceRoute === 'uniqueness' && (
             <PageTransition routeKey="uniqueness">
               <UniquenessCheckerPage
-                projects={supabaseProjects}
+                projects={mergedProjects}
                 isLoadingProjects={isLoadingProjects}
                 onOpenProject={handleOpenProject}
                 onAnalysisComplete={(title, simPercent) =>
@@ -1202,11 +1244,28 @@ export default function App() {
             </PageTransition>
           )}
 
+          {activeWorkspaceRoute === 'enma' && (
+            <PageTransition routeKey="enma">
+              <EnmaIntelligencePage
+                student={studentProfile}
+                recommendations={liveRecommendations}
+                recentProjectIds={
+                  recentProjectIds.length > 0
+                    ? recentProjectIds
+                    : workspaceState.recentProjectIds ?? []
+                }
+                onOpenProject={handleOpenProject}
+                onNavigate={navigate}
+              />
+            </PageTransition>
+          )}
+
           {activeWorkspaceRoute === 'project-details' && selectedProject && (
             <PageTransition routeKey={`project-details-${selectedProject.id}`}>
               <ProjectDetailsPage
                 key={selectedProject.id}
                 project={selectedProject}
+                allProjects={liveRecommendations}
                 student={studentProfile}
                 researchPapers={researchPapers}
                 cachedAiGuidance={aiGuidanceCache[selectedProject.id] ?? null}
@@ -1232,6 +1291,8 @@ export default function App() {
                 onToggleSave={handleToggleSaveProject}
                 onToggleMilestone={handleToggleMilestone}
                 onFindTeammatesForSkills={handleFindTeammatesForSkills}
+                onOpenProject={handleOpenProject}
+                onAskEnma={handleAskEnma}
               />
             </PageTransition>
           )}
@@ -1288,7 +1349,7 @@ export default function App() {
                 teammates={liveTeammates}
                 teams={teams}
                 invitations={teamInvitations}
-                projects={supabaseProjects}
+                projects={mergedProjects}
                 pendingTeamId={pendingTeamId}
                 pendingInvitationId={pendingInvitationId}
                 isCreatingTeam={isCreatingTeam}
@@ -1306,6 +1367,15 @@ export default function App() {
           )}
         </AnimatePresence>
       </WorkspaceLayout>
+      <EnmaFloatingWidget
+        route={activeWorkspaceRoute}
+        student={studentProfile}
+        selectedProject={selectedProject}
+        topRecommendation={liveRecommendations[0] ?? null}
+        externalOpenSignal={enmaOpenSignal}
+        externalInitialPrompt={enmaInitialPrompt}
+      />
+    </>
     );
   };
 

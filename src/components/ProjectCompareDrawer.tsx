@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, Check, Clock, X } from 'lucide-react';
+import { ArrowRight, Check, Clock, Sparkles, X } from 'lucide-react';
+import { runEnmaComparison } from '../services/enma/enmaOrchestrator.ts';
 import type { ProjectRecommendation } from '../types/index.ts';
 import { SAAS_EASE } from '../utils/motionTokens.ts';
 
@@ -30,6 +31,11 @@ export function ProjectCompareDrawer({
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [open, onClose]);
+
+  const comparisonInsight = useMemo(
+    () => (projects.length >= 2 ? runEnmaComparison(projects) : null),
+    [projects],
+  );
 
   return (
     <AnimatePresence>
@@ -71,6 +77,23 @@ export function ProjectCompareDrawer({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+
+            {comparisonInsight?.status === 'success' && comparisonInsight.data && (
+              <div className="mt-5 rounded-xl border border-violet-500/25 bg-violet-500/10 p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-300">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>ENMA Trade-Off Analysis</span>
+                </p>
+                <p className="mt-1 text-xs text-zinc-300">
+                  {comparisonInsight.reasoningSummary}
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-zinc-200">
+                  {comparisonInsight.data.tradeoffHighlights.map((line) => (
+                    <li key={line}>— {line}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-3">
               {projects.map((proj) => (

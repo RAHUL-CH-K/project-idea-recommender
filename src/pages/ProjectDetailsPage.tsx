@@ -21,11 +21,19 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { AnimatedArcGauge } from '../components/MotionPrimitives.tsx';
+import { ProjectIntelligenceGraph } from '../components/ProjectIntelligenceGraph.tsx';
 import {
   ExpandableSection,
   SegmentedTabs,
 } from '../components/SelectionControls.tsx';
 import { generateAiProjectGuidance } from '../services/aiService.ts';
+import {
+  computeProjectDna,
+  computeProjectEvolution,
+  computeProjectInnovations,
+  computeProjectQualityAndRisks,
+  simulateProjectFeasibility,
+} from '../services/enma/projectIntelligence.ts';
 import { rankResearchPapersForProject } from '../services/researchPaperMatcher.ts';
 import { APPLE_SPRING, SAAS_EASE } from '../utils/motionTokens.ts';
 import type {
@@ -40,6 +48,7 @@ const COLLECTION_OPTIONS = ['Shortlist', 'Finalist', 'Skill Builder', 'Backup'];
 
 interface ProjectDetailsPageProps {
   project: ProjectRecommendation;
+  allProjects?: ProjectRecommendation[];
   student?: StudentProfile;
   researchPapers?: ResearchPaperItem[];
   cachedAiGuidance?: AiProjectGuidance | null;
@@ -56,10 +65,13 @@ interface ProjectDetailsPageProps {
   onToggleSave: (projectId: string, currentlySaved: boolean) => Promise<void>;
   onToggleMilestone: (projectId: string, milestoneId: string) => Promise<void>;
   onFindTeammatesForSkills: (skills: string[]) => void;
+  onOpenProject?: (projectId: string) => void;
+  onAskEnma?: (prompt: string) => void;
 }
 
 export function ProjectDetailsPage({
   project,
+  allProjects = [],
   student,
   researchPapers = [],
   cachedAiGuidance = null,
@@ -76,6 +88,8 @@ export function ProjectDetailsPage({
   onToggleSave,
   onToggleMilestone,
   onFindTeammatesForSkills,
+  onOpenProject,
+  onAskEnma,
 }: ProjectDetailsPageProps) {
   const [aiGuidance, setAiGuidance] = useState<AiProjectGuidance | null>(
     cachedAiGuidance,
@@ -86,6 +100,10 @@ export function ProjectDetailsPage({
   const [noteDraft, setNoteDraft] = useState(projectNote);
   const [noteSavedHint, setNoteSavedHint] = useState(false);
   const [newTaskText, setNewTaskText] = useState('');
+  const [weeklyHours, setWeeklyHours] = useState<number>(10);
+  const [selectedEvolutionStage, setSelectedEvolutionStage] = useState<number>(3);
+  const [evolutionSavedHint, setEvolutionSavedHint] = useState(false);
+  const [intelTab, setIntelTab] = useState<'dna' | 'evolution' | 'innovation' | 'graph'>('dna');
   const [paperDomainFilter, setPaperDomainFilter] = useState<string>(() => {
     const hasExactDomain = researchPapers.some(
       (paper) =>
@@ -241,6 +259,20 @@ export function ProjectDetailsPage({
         </button>
 
         <div className="flex flex-wrap items-center gap-3">
+          {onAskEnma && (
+            <button
+              type="button"
+              onClick={() =>
+                onAskEnma(
+                  `Help me plan and review the architecture for "${project.title}".`,
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/12 px-3.5 py-2 text-xs font-semibold text-violet-200 transition-colors hover:bg-violet-500/20 hover:text-white whitespace-nowrap"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-violet-400" aria-hidden="true" />
+              <span>Ask ENMA</span>
+            </button>
+          )}
           {project.missingSkills.length > 0 && (
             <button
               type="button"
@@ -666,6 +698,263 @@ export function ProjectDetailsPage({
           </div>
         </div>
       </section>
+
+      {/* Progressive Disclosure: Project Intelligence Studio (DNA, Evolution, Innovation, Graph) */}
+      <ExpandableSection
+        title="Project Intelligence Studio"
+        badge="DNA · Evolution · Graph"
+        defaultOpen={false}
+      >
+        <div className="space-y-5">
+          <SegmentedTabs<'dna' | 'evolution' | 'innovation' | 'graph'>
+            ariaLabel="Project intelligence views"
+            layoutId="project-intel-tabs"
+            value={intelTab}
+            onChange={setIntelTab}
+            options={[
+              { value: 'dna', label: 'Project DNA' },
+              { value: 'evolution', label: 'Evolution Path' },
+              { value: 'innovation', label: 'Innovation & Risks' },
+              { value: 'graph', label: 'Intelligence Graph' },
+            ]}
+          />
+
+          {intelTab === 'dna' && (() => {
+            const dna = computeProjectDna(
+              project,
+              student ?? {
+                id: 'guest',
+                name: 'Student',
+                email: '',
+                university: '',
+                academicYear: '',
+                department: '',
+                preferredDomain: '',
+                difficultyPreference: '',
+                skills: [],
+                interests: [],
+                bio: '',
+              },
+            );
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded-full border border-violet-500/35 bg-violet-500/12 px-3 py-1 text-xs font-medium text-violet-200">
+                    Maturity Tier: {dna.maturityTier}
+                  </span>
+                  <span className="text-[11px] text-zinc-400">{dna.summaryNote}</span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {dna.axes.map((axis) => (
+                    <div
+                      key={axis.key}
+                      className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3.5"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-white">{axis.label}</span>
+                        <span className="font-mono font-bold text-violet-300">
+                          {axis.score}%
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                        <div
+                          className="h-full rounded-full bg-violet-500"
+                          style={{ width: `${axis.score}%` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-[11px] text-zinc-400">{axis.basis}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Feasibility & Reality Engine Simulator */}
+                {(() => {
+                  const sim = simulateProjectFeasibility(project, weeklyHours);
+                  return (
+                    <div className="space-y-3 rounded-lg border border-white/[0.08] bg-[#0B0B10] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor="sim-weekly-hours"
+                          className="text-xs font-semibold text-white"
+                        >
+                          Feasibility &amp; Reality Simulator: {weeklyHours} hrs/week
+                        </label>
+                        <span className="font-mono text-xs text-violet-300">
+                          Best {sim.bestCaseWeeks}w · Expected {sim.expectedWeeks}w · Conservative{' '}
+                          {sim.conservativeWeeks}w
+                        </span>
+                      </div>
+                      <input
+                        id="sim-weekly-hours"
+                        type="range"
+                        min={5}
+                        max={25}
+                        step={1}
+                        value={weeklyHours}
+                        onChange={(e) => setWeeklyHours(Number(e.target.value))}
+                        className="w-full accent-violet-500"
+                      />
+                      <p className="text-xs text-emerald-300">{sim.mvpScopeNote}</p>
+                      {sim.realityWarnings.length > 0 && (
+                        <ul className="space-y-1 text-[11px] text-amber-300">
+                          {sim.realityWarnings.map((w) => (
+                            <li key={w}>⚠ {w}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="text-[10px] text-zinc-500">{sim.assumptionsNote}</p>
+                    </div>
+                  );
+                })()}
+              </div>
+            );
+          })()}
+
+          {intelTab === 'evolution' && (() => {
+            const stages = computeProjectEvolution(project);
+            const activeStage =
+              stages.find((s) => s.stage === selectedEvolutionStage) ?? stages[2];
+            return (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-400">
+                    Select a target maturity stage to inspect upgrades and save your evolution path.
+                  </p>
+                  {onSaveNote && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const summary = `[Evolution Target: Stage 0${activeStage.stage} ${activeStage.label} (~${activeStage.estimatedWeeks}w)]\n${activeStage.architectureShift}\nVerification: ${activeStage.verificationTarget}`;
+                        const nextNote = noteDraft ? `${noteDraft}\n\n${summary}` : summary;
+                        handleNoteChange(nextNote);
+                        setEvolutionSavedHint(true);
+                        window.setTimeout(() => setEvolutionSavedHint(false), 2000);
+                      }}
+                      className="rounded-lg border border-violet-500/35 bg-violet-500/15 px-3 py-1.5 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
+                    >
+                      {evolutionSavedHint
+                        ? 'Saved to Notes ✓'
+                        : `Save Stage 0${activeStage.stage} Plan`}
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {stages.map((stage) => {
+                    const selected = stage.stage === activeStage.stage;
+                    return (
+                      <button
+                        key={stage.stage}
+                        type="button"
+                        onClick={() => setSelectedEvolutionStage(stage.stage)}
+                        className={`rounded-lg border p-4 text-left transition-colors ${
+                          selected
+                            ? 'border-violet-500/60 bg-violet-500/12'
+                            : 'border-white/[0.08] bg-[#0B0B10] hover:border-white/[0.2]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono font-semibold text-violet-400">
+                            Stage 0{stage.stage} · {stage.label}
+                          </span>
+                          <span className="font-mono text-zinc-400">
+                            ~{stage.estimatedWeeks}w
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[10px] font-medium text-zinc-500">
+                          {stage.pathway}
+                        </p>
+                        <p className="mt-2 text-xs text-zinc-300">
+                          {stage.architectureShift}
+                        </p>
+                        <ul className="mt-2 space-y-1 text-[11px] text-zinc-400">
+                          {stage.addedCapabilities.map((cap) => (
+                            <li key={cap}>— {cap}</li>
+                          ))}
+                        </ul>
+                        <p className="mt-2 border-t border-white/[0.07] pt-2 text-[11px] text-emerald-300/90">
+                          {stage.upgradeBenefit}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          {intelTab === 'innovation' && (() => {
+            const innovations = computeProjectInnovations(project);
+            const quality = computeProjectQualityAndRisks(
+              project,
+              student ?? {
+                id: 'guest',
+                name: 'Student',
+                email: '',
+                university: '',
+                academicYear: '',
+                department: '',
+                preferredDomain: '',
+                difficultyPreference: '',
+                skills: [],
+                interests: [],
+                bio: '',
+              },
+            );
+            return (
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="space-y-2.5">
+                  <h3 className="text-xs font-semibold text-violet-300">
+                    Project Innovation &amp; Differentiation Paths
+                  </h3>
+                  {innovations.map((idea) => (
+                    <div
+                      key={idea.title}
+                      className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3 text-xs"
+                    >
+                      <p className="font-semibold text-white">
+                        {idea.category}: {idea.title}
+                      </p>
+                      <p className="mt-1 text-zinc-400">{idea.detail}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-amber-300">
+                      Quality &amp; Risk Matrix
+                    </h3>
+                    <span className="font-mono text-xs text-emerald-300">
+                      Readiness: {quality.readinessScore}%
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    {quality.risks.map((risk) => (
+                      <div
+                        key={risk.area}
+                        className="rounded-lg border border-white/[0.08] bg-[#0B0B10] p-3 text-xs"
+                      >
+                        <p className="font-semibold text-white">
+                          [{risk.severity}] {risk.area}
+                        </p>
+                        <p className="mt-1 text-zinc-400">{risk.mitigation}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {intelTab === 'graph' && (
+            <ProjectIntelligenceGraph
+              project={project}
+              allProjects={allProjects.length > 0 ? allProjects : [project]}
+              onOpenProject={(id) => onOpenProject?.(id)}
+            />
+          )}
+        </div>
+      </ExpandableSection>
 
       {/* Interactive Phased Development Roadmap */}
       <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-8">

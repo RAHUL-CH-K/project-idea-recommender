@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createProductionApiRouter } from './src/server/apiRouter.ts';
+import { getGeminiConfigStatus } from './src/server/geminiService.ts';
 
 dotenv.config({ path: '.env.local' });
 dotenv.config();
@@ -49,7 +50,10 @@ async function startServer(): Promise<void> {
 
   const PORT = Number(process.env.PORT) || 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Project Idea Recommender listening on http://0.0.0.0:${PORT}`);
+    const gemini = getGeminiConfigStatus();
+    console.log(
+      `Project Idea Recommender listening on http://0.0.0.0:${PORT} (gemini_configured=${gemini.configured}, model=${gemini.model})`,
+    );
   });
 }
 

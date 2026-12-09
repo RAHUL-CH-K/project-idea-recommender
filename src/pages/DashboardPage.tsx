@@ -8,6 +8,7 @@ import {
   Clock,
   Compass,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { GuidedOnboarding } from '../components/GuidedOnboarding.tsx';
 import {
@@ -17,6 +18,8 @@ import {
   StaggerGroup,
   StaggerItem,
 } from '../components/MotionPrimitives.tsx';
+import { SegmentedTabs } from '../components/SelectionControls.tsx';
+import { runEnmaProgressReadiness } from '../services/enma/enmaOrchestrator.ts';
 import type {
   ActivityItem,
   AppRoute,
@@ -70,6 +73,15 @@ export function DashboardPage({
   onNavigate,
 }: DashboardPageProps) {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+
+  const readinessInsight = useMemo(
+    () =>
+      recommendations.length > 0
+        ? runEnmaProgressReadiness(student, recommendations)
+        : null,
+    [student, recommendations],
+  );
 
   const featuredProject = recommendations[0] ?? null;
   const pickedProjects = recommendations.slice(1, 5);
@@ -174,6 +186,40 @@ export function DashboardPage({
           </button>
         </div>
       </section>
+
+      {/* ENMA Command & Readiness Strip (from real persisted data) */}
+      {readinessInsight?.status === 'success' && readinessInsight.data && (
+        <section
+          aria-label="Project command summary"
+          className="grid grid-cols-1 gap-4 rounded-xl border border-white/[0.08] bg-[#13131A] p-4 sm:grid-cols-3 sm:items-center sm:p-5"
+        >
+          <div>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-300">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Workspace Readiness</span>
+            </p>
+            <p className="mt-1 font-mono text-lg font-bold tabular-nums text-white">
+              {readinessInsight.data.overallReadinessPercent}% · ~
+              {readinessInsight.data.predictedRemainingWeeks}w remaining
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] font-medium text-zinc-400">Active Milestones</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-zinc-200">
+              {readinessInsight.data.completedMilestonesTotal}/
+              {readinessInsight.data.totalMilestonesAcrossActive} phases ·{' '}
+              {savedProjects.length} saved
+            </p>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[11px] font-medium text-zinc-400">Next Action</p>
+            <p className="mt-1 truncate text-xs font-medium text-emerald-300">
+              {readinessInsight.data.prioritizedNextActions[0] ??
+                'Explore recommendations to start'}
+            </p>
+          </div>
+        </section>
+      )}
 
       {/* Featured Recommendation */}
       {isLoadingProjects && recommendations.length === 0 ? (
@@ -292,17 +338,35 @@ export function DashboardPage({
             >
               Projects picked for you
             </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('recommendations')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-violet-400 hover:text-violet-300"
-            >
-              <span>View all</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-3">
+              <SegmentedTabs<'grid' | 'list'>
+                ariaLabel="Project layout mode"
+                layoutId="dash-layout-mode"
+                value={viewMode}
+                onChange={setViewMode}
+                options={[
+                  { value: 'grid', label: 'Grid' },
+                  { value: 'list', label: 'List' },
+                ]}
+              />
+              <button
+                type="button"
+                onClick={() => onNavigate('recommendations')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-violet-400 hover:text-violet-300"
+              >
+                <span>View all</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <StaggerGroup className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <StaggerGroup
+            className={
+              viewMode === 'grid'
+                ? 'grid grid-cols-1 gap-5 md:grid-cols-2'
+                : 'space-y-3'
+            }
+          >
             {pickedProjects.map((project) => {
               const isBusy = pendingProjectId === project.id;
               return (

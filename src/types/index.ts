@@ -1,9 +1,36 @@
 export type ProjectDomain =
-  | 'AI/ML'
-  | 'Web Development'
-  | 'Cybersecurity'
-  | 'IoT'
+  | 'Artificial Intelligence'
+  | 'Machine Learning'
+  | 'Deep Learning'
+  | 'Generative AI'
+  | 'AI Agents'
+  | 'Natural Language Processing'
+  | 'Computer Vision'
   | 'Data Science'
+  | 'Data Analytics'
+  | 'Web Development'
+  | 'Full Stack Development'
+  | 'Backend Development'
+  | 'Frontend Development'
+  | 'Mobile App Development'
+  | 'Android Development'
+  | 'Cybersecurity'
+  | 'Cloud Computing'
+  | 'DevOps'
+  | 'Internet of Things'
+  | 'Blockchain'
+  | 'FinTech'
+  | 'HealthTech'
+  | 'EdTech'
+  | 'Smart Campus'
+  | 'Environmental Technology'
+  | 'Robotics'
+  | 'Automation'
+  | 'Game Development'
+  | 'AR/VR'
+  | 'Social Impact Technology'
+  | 'AI/ML'
+  | 'IoT'
   | 'Mobile Development'
   | 'Cloud & Systems'
   | 'Research'
@@ -145,7 +172,12 @@ export interface SupabaseResearchPaperRow {
   created_at: string;
 }
 
-export type DifficultyLevel = 'Beginner' | 'Intermediate' | 'Advanced';
+export type DifficultyLevel =
+  | 'Beginner'
+  | 'Beginner to Intermediate'
+  | 'Intermediate'
+  | 'Advanced'
+  | 'Expert';
 
 export type AcademicYear = '1st Year' | '2nd Year' | '3rd Year' | '4th Year';
 
@@ -156,6 +188,7 @@ export type AppRoute =
   | 'recommendations'
   | 'project-details'
   | 'uniqueness'
+  | 'enma'
   | 'profile'
   | 'team';
 
@@ -306,6 +339,17 @@ export interface ProjectIdea {
   technologies: string[];
   roadmap: RoadmapMilestone[];
   academicFit: string;
+  coreFeatures?: string[];
+  optionalAdvancedFeatures?: string[];
+  learningOutcomes?: string[];
+  realWorldApplications?: string[];
+  datasetRequirements?: string;
+  apiRequirements?: string;
+  expectedDeliverables?: string[];
+  potentialChallenges?: string[];
+  futureEnhancements?: string[];
+  portfolioValue?: number;
+  suitableSkillLevels?: string[];
 }
 
 export interface MissingSkillInsight {

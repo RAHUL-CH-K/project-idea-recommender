@@ -1,3 +1,4 @@
+import { EXPANDED_PROJECTS } from './expandedProjects.ts';
 import type {
   AcademicYear,
   ActivityItem,
@@ -17,20 +18,43 @@ export const ACADEMIC_YEARS: AcademicYear[] = [
 
 export const DIFFICULTY_LEVELS: DifficultyLevel[] = [
   'Beginner',
+  'Beginner to Intermediate',
   'Intermediate',
   'Advanced',
+  'Expert',
 ];
 
 export const PROJECT_DOMAINS: ProjectDomain[] = [
-  'AI/ML',
-  'Web Development',
-  'Cybersecurity',
-  'IoT',
+  'Artificial Intelligence',
+  'Machine Learning',
+  'Deep Learning',
+  'Generative AI',
+  'AI Agents',
+  'Natural Language Processing',
+  'Computer Vision',
   'Data Science',
-  'Mobile Development',
-  'Cloud & Systems',
-  'Research',
-  'Education',
+  'Data Analytics',
+  'Web Development',
+  'Full Stack Development',
+  'Backend Development',
+  'Frontend Development',
+  'Mobile App Development',
+  'Android Development',
+  'Cybersecurity',
+  'Cloud Computing',
+  'DevOps',
+  'Internet of Things',
+  'Blockchain',
+  'FinTech',
+  'HealthTech',
+  'EdTech',
+  'Smart Campus',
+  'Environmental Technology',
+  'Robotics',
+  'Automation',
+  'Game Development',
+  'AR/VR',
+  'Social Impact Technology',
 ];
 
 export const SUGGESTED_SKILLS: string[] = [
@@ -166,7 +190,7 @@ export const SKILL_STUDY_GUIDES: Record<
   },
 };
 
-export const SEED_PROJECTS: ProjectIdea[] = [
+const BASE_SEED_PROJECTS: ProjectIdea[] = [
   {
     id: 'proj-concept-graph',
     title: 'Adaptive Lecture Note & Concept Graph Synthesizer',
@@ -937,6 +961,11 @@ export const SEED_PROJECTS: ProjectIdea[] = [
       },
     ],
   },
+];
+
+export const SEED_PROJECTS: ProjectIdea[] = [
+  ...BASE_SEED_PROJECTS,
+  ...EXPANDED_PROJECTS,
 ];
 
 export const SEED_TEAMMATES: TeammateProfile[] = [

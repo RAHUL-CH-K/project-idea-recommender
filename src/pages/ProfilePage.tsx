@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, Save, X } from 'lucide-react';
+import { Download, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react';
 import {
   SegmentedTabs,
   SelectableChip,
@@ -69,6 +69,55 @@ export function ProfilePage({
   const [newInterest, setNewInterest] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [privacyNotice, setPrivacyNotice] = useState<string | null>(null);
+
+  const handleExportWorkspaceData = () => {
+    const localKey = `pir_supabase_workspace_v1_${student.id}`;
+    let localWorkspace: unknown = null;
+    try {
+      const raw = window.localStorage.getItem(localKey);
+      localWorkspace = raw ? JSON.parse(raw) : null;
+    } catch {
+      localWorkspace = null;
+    }
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      profile: {
+        name: student.name,
+        university: student.university,
+        academicYear: student.academicYear,
+        department: student.department,
+        preferredDomain: student.preferredDomain,
+        difficultyPreference: student.difficultyPreference,
+        skills: student.skills,
+        skillProficiencies: student.skillProficiencies ?? {},
+        interests: student.interests,
+      },
+      localWorkspace,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'project-intelligence-export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    setPrivacyNotice('Exported your profile and local workspace notes as JSON.');
+  };
+
+  const handleClearLocalWorkspaceCache = () => {
+    try {
+      window.localStorage.removeItem(`pir_supabase_workspace_v1_${student.id}`);
+      window.localStorage.removeItem('enma_widget_prefs_v1');
+      setPrivacyNotice(
+        'Cleared local notes, checklists, and ENMA widget preferences. Supabase database records remain untouched.',
+      );
+    } catch {
+      setPrivacyNotice('Unable to access browser local storage.');
+    }
+  };
 
   const addSkill = (raw: string, proficiency: SkillProficiency = newSkillProficiency) => {
     const cleaned = raw.trim();
@@ -572,6 +621,43 @@ export function ProfilePage({
             label="Open to team collaboration"
             description="Allow verified classmates to discover your non-sensitive academic focus and skill names in the Team Collaboration directory."
           />
+        </section>
+
+        <section className="rounded-xl border border-white/[0.08] bg-[#13131A] p-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] sm:p-7">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-base font-semibold text-white">
+                <ShieldCheck className="h-4 w-4 text-violet-400" aria-hidden="true" />
+                <span>Trust, Privacy &amp; Data Export</span>
+              </h2>
+              <p className="mt-1 text-xs text-zinc-400">
+                Export your profile and local workspace notes, or clear browser-stored cache without affecting your Supabase account.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportWorkspaceData}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#0B0B10] px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-white/[0.2] hover:text-white"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Export JSON</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClearLocalWorkspaceCache}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-950/20 px-3.5 py-2 text-xs font-medium text-red-200 transition-colors hover:bg-red-950/40"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Clear Local Cache</span>
+              </button>
+            </div>
+          </div>
+          {privacyNotice && (
+            <p role="status" className="mt-3 text-xs text-emerald-300">
+              {privacyNotice}
+            </p>
+          )}
         </section>
 
         <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-white/[0.08] pt-6 sm:flex-row sm:items-center">

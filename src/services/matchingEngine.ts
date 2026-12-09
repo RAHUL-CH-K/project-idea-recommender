@@ -14,8 +14,10 @@ import type {
 
 const DIFFICULTY_RANK: Record<DifficultyLevel, number> = {
   Beginner: 1,
+  'Beginner to Intermediate': 1.5,
   Intermediate: 2,
   Advanced: 3,
+  Expert: 4,
 };
 
 const SKILL_ALIASES: Record<string, string[]> = {
@@ -42,10 +44,34 @@ const PROFICIENCY_MULTIPLIER: Record<SkillProficiency, number> = {
 };
 
 const YEAR_SUITABILITY_MATRIX: Record<AcademicYear, Record<DifficultyLevel, number>> = {
-  '1st Year': { Beginner: 10, Intermediate: 4, Advanced: 0 },
-  '2nd Year': { Beginner: 9, Intermediate: 10, Advanced: 2 },
-  '3rd Year': { Beginner: 5, Intermediate: 10, Advanced: 8 },
-  '4th Year': { Beginner: 3, Intermediate: 8, Advanced: 10 },
+  '1st Year': {
+    Beginner: 10,
+    'Beginner to Intermediate': 8,
+    Intermediate: 4,
+    Advanced: 0,
+    Expert: 0,
+  },
+  '2nd Year': {
+    Beginner: 9,
+    'Beginner to Intermediate': 10,
+    Intermediate: 10,
+    Advanced: 2,
+    Expert: 0,
+  },
+  '3rd Year': {
+    Beginner: 5,
+    'Beginner to Intermediate': 8,
+    Intermediate: 10,
+    Advanced: 8,
+    Expert: 5,
+  },
+  '4th Year': {
+    Beginner: 3,
+    'Beginner to Intermediate': 5,
+    Intermediate: 8,
+    Advanced: 10,
+    Expert: 10,
+  },
 };
 
 function normalizeToken(value: string): string {
@@ -74,9 +100,23 @@ export function isProjectSuitableForYear(
   year: AcademicYear | '',
 ): boolean {
   if (!year) return true;
-  if (year === '1st Year') return difficulty === 'Beginner';
-  if (year === '2nd Year') return difficulty === 'Beginner' || difficulty === 'Intermediate';
-  if (year === '3rd Year') return difficulty === 'Intermediate' || difficulty === 'Advanced';
+  if (year === '1st Year') {
+    return difficulty === 'Beginner' || difficulty === 'Beginner to Intermediate';
+  }
+  if (year === '2nd Year') {
+    return (
+      difficulty === 'Beginner' ||
+      difficulty === 'Beginner to Intermediate' ||
+      difficulty === 'Intermediate'
+    );
+  }
+  if (year === '3rd Year') {
+    return (
+      difficulty === 'Beginner to Intermediate' ||
+      difficulty === 'Intermediate' ||
+      difficulty === 'Advanced'
+    );
+  }
   return true;
 }
 

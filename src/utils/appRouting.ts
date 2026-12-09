@@ -5,6 +5,7 @@ export const PROTECTED_ROUTES: ReadonlySet<AppRoute> = new Set([
   'recommendations',
   'project-details',
   'uniqueness',
+  'enma',
   'profile',
   'team',
 ]);
@@ -16,6 +17,7 @@ export const ROUTE_TO_PATH: Record<AppRoute, string> = {
   recommendations: '/recommendations',
   'project-details': '/project-details',
   uniqueness: '/uniqueness',
+  enma: '/enma',
   profile: '/profile',
   team: '/team',
 };

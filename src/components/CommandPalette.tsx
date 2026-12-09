@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bookmark,
   Compass,
+  Cpu,
   FileSearch,
   Layers,
   LayoutDashboard,
@@ -53,6 +54,13 @@ const ROUTE_COMMANDS: {
     label: 'Uniqueness & AI Checker',
     subtitle: 'Check project originality & get Gemini insights',
     icon: FileSearch,
+  },
+  {
+    id: 'nav-enma',
+    route: 'enma',
+    label: 'ENMA Intelligence Hub',
+    subtitle: 'Multi-step planner, advisor, debugger, career & fusion',
+    icon: Cpu,
   },
   {
     id: 'nav-team',
