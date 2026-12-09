@@ -1,5 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { createProductionApiRouter } from '../src/server/apiRouter.ts';
+import { createProductionApiRouter } from './apiRouter.ts';
 
 const app = express();
 app.disable('x-powered-by');
